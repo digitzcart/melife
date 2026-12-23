@@ -356,8 +356,8 @@
         <input id="setGemkey" type="password" placeholder="AIza..." autocomplete="off" onchange="setSetting('gemkey',this.value)">
       </div>
       <div class="setrow">
-        <div class="setlbl">Gemini model<span>e.g. gemini-1.5-flash</span></div>
-        <input id="setGemModel" type="text" placeholder="gemini-1.5-flash" onchange="setSetting('gemmodel',this.value)">
+        <div class="setlbl">Gemini model<span>e.g. gemini-2.5-flash</span></div>
+        <input id="setGemModel" type="text" placeholder="gemini-2.5-flash" onchange="setSetting('gemmodel',this.value)">
       </div>
       <div class="note" style="margin-top:0">Or, paid alternatives — Anthropic (Claude) or OpenAI (ChatGPT):</div>
       <div class="setrow">
@@ -429,12 +429,12 @@
   var BUILTIN_ANTH_KEY = "";        // Anthropic (Claude) key, e.g. "sk-ant-....."
   var BUILTIN_ANTH_MODEL = "claude-3-5-haiku-latest";
   var BUILTIN_GEM_KEY = "";         // Google Gemini key (FREE tier), e.g. "AIza....."
-  var BUILTIN_GEM_MODEL = "gemini-1.5-flash";
+  var BUILTIN_GEM_MODEL = "gemini-2.5-flash";
 
   var LS_ENTRIES="bio_entries_v1", LS_DRAFT="bio_draft_v1";
   var entries=[], recognizing=false, recog=null, baseText="";
   var commitTimer=null, IDLE_MS=4000, prevSnapshot=null;
-  var settings={pause:4000, lang:"ml-IN", fontSize:"large", theme:"warm", name:"My Life Story", guided:true, speakQ:"on", voice:"female", aikey:"", aimodel:"gpt-4o", anthkey:"", anthmodel:"claude-3-5-haiku-latest", gemkey:"", gemmodel:"gemini-1.5-flash"};
+  var settings={pause:4000, lang:"ml-IN", fontSize:"large", theme:"warm", name:"My Life Story", guided:true, speakQ:"on", voice:"female", aikey:"", aimodel:"gpt-4o", anthkey:"", anthmodel:"claude-3-5-haiku-latest", gemkey:"", gemmodel:"gemini-2.5-flash"};
 
   var CHAPTERS=["Childhood","School","College","Work","Marriage & Family","Children","Reflections","Later life","Other"];
   var QUESTIONS=[
@@ -488,7 +488,11 @@
   function saveDraft(){ try{ localStorage.setItem(LS_DRAFT,draftEl.value); }catch(e){} }
 
   /* ---------- settings ---------- */
-  function loadSettings(){ try{ var s=JSON.parse(localStorage.getItem("bio_settings_v1")); if(s&&typeof s==='object'){ for(var k in settings){ if(s[k]!=null) settings[k]=s[k]; } } }catch(e){} }
+  function loadSettings(){ try{ var s=JSON.parse(localStorage.getItem("bio_settings_v1")); if(s&&typeof s==='object'){ for(var k in settings){ if(s[k]!=null) settings[k]=s[k]; } } }catch(e){}
+    // Auto-upgrade retired Gemini models (1.5-flash etc. were shut down) to a current free one
+    var _gm=(settings.gemmodel||"").trim();
+    if(!_gm || /gemini-(1\.|2\.0)|flash-8b|^gemini-pro$/i.test(_gm)){ settings.gemmodel="gemini-2.5-flash"; saveSettings(); }
+  }
   function saveSettings(){ try{ localStorage.setItem("bio_settings_v1",JSON.stringify(settings)); }catch(e){} }
   function applySettings(){
     IDLE_MS=parseInt(settings.pause,10)||4000;
@@ -506,7 +510,7 @@
     var nk=document.getElementById('setAnthkey'); if(nk && document.activeElement!==nk) nk.value=settings.anthkey||"";
     var nm=document.getElementById('setAnthModel'); if(nm && document.activeElement!==nm) nm.value=settings.anthmodel||"claude-3-5-haiku-latest";
     var gk=document.getElementById('setGemkey'); if(gk && document.activeElement!==gk) gk.value=settings.gemkey||"";
-    var gm=document.getElementById('setGemModel'); if(gm && document.activeElement!==gm) gm.value=settings.gemmodel||"gemini-1.5-flash";
+    var gm=document.getElementById('setGemModel'); if(gm && document.activeElement!==gm) gm.value=settings.gemmodel||"gemini-2.5-flash";
   }
   window.setSetting=function(key,val){
     settings[key]=(key==='pause')?(parseInt(val,10)||4000):val;
@@ -574,7 +578,7 @@
   function effAnthKey(){ return (settings.anthkey||"").trim() || (BUILTIN_ANTH_KEY||"").trim(); }
   function effAnthModel(){ return (settings.anthmodel||"").trim() || (BUILTIN_ANTH_MODEL||"claude-3-5-haiku-latest").trim() || "claude-3-5-haiku-latest"; }
   function effGemKey(){ return (settings.gemkey||"").trim() || (BUILTIN_GEM_KEY||"").trim(); }
-  function effGemModel(){ return (settings.gemmodel||"").trim() || (BUILTIN_GEM_MODEL||"gemini-1.5-flash").trim() || "gemini-1.5-flash"; }
+  function effGemModel(){ return (settings.gemmodel||"").trim() || (BUILTIN_GEM_MODEL||"gemini-2.5-flash").trim() || "gemini-2.5-flash"; }
   async function geminiChat(prompt){
     var key=effGemKey(); if(!key) return null;
     var model=effGemModel();
