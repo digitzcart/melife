@@ -257,7 +257,7 @@
         <button class="btn ghost small" onclick="makeProse(true)">↻ Rewrite</button>
       </div>
       <div class="consol-text" id="prose">Tap “Prose (AI)” above to turn the points into a polished, professional biography in flowing paragraphs.</div>
-      <div class="note" style="margin-top:12px"><b>About Prose:</b> rewrites your points into literary paragraphs using AI, and needs <b>internet</b> (works in the online app). Your points stay untouched. Please read and edit the result — AI can make mistakes.</div>
+      <div class="note" style="margin-top:12px"><b>About Prose:</b> turns your points into readable paragraphs. With a free AI key (Settings) and internet it writes polished <b>literary Malayalam</b>; without that it still makes a clean <b>basic version offline</b>. Your points stay untouched — please read and edit the result.</div>
     </div>
   </section>
 
@@ -438,34 +438,34 @@
 
   var CHAPTERS=["Childhood","School","College","Work","Marriage & Family","Children","Reflections","Later life","Other"];
   var QUESTIONS=[
-    {ch:"Childhood", en:"Let's begin at the beginning — where and in what year were you born?", q:"തുടക്കത്തിൽ നിന്ന് തുടങ്ങാം — നിങ്ങൾ എവിടെ, ഏത് വർഷമാണ് ജനിച്ചത്?", hint:"വർഷം · സ്ഥലം · ഗ്രാമം/നഗരം"},
-    {ch:"Childhood", en:"What were your father and mother like, and what did they do?", q:"നിങ്ങളുടെ അച്ഛനും അമ്മയും എങ്ങനെയുള്ളവരായിരുന്നു? അവർ എന്ത് ചെയ്തിരുന്നു?", hint:"പേര് · സ്വഭാവം · ജോലി"},
-    {ch:"Childhood", en:"Can you describe the home and village of your childhood?", q:"ബാല്യകാലത്തെ വീടും നാടും ഒന്ന് വിവരിക്കാമോ?", hint:"വീട് · അയൽപക്കം · കളിസ്ഥലങ്ങൾ"},
-    {ch:"Childhood", en:"How many brothers and sisters, and a memory with them?", q:"സഹോദരങ്ങൾ എത്ര പേർ? അവരുമായുള്ള ഒരു ഓർമ?", hint:"എണ്ണം · പേരുകൾ · ഒന്നിച്ചുള്ള നിമിഷങ്ങൾ"},
-    {ch:"School", en:"What were your school days like, and which school?", q:"സ്കൂൾ കാലം എങ്ങനെയായിരുന്നു? ഏത് സ്കൂളിൽ പഠിച്ചു?", hint:"സ്കൂൾ · പ്രിയ വിഷയം · അധ്യാപകർ"},
-    {ch:"School", en:"Who were your close friends? Share a little story.", q:"അടുത്ത കൂട്ടുകാർ ആരൊക്കെയായിരുന്നു? ഒരു കൊച്ചു കഥ പറയാമോ?", hint:"പേരുകൾ · ഒന്നിച്ചുള്ള കുസൃതികൾ"},
-    {ch:"School", en:"An unforgettable moment from your student days?", q:"പഠനകാലത്തെ മറക്കാനാവാത്ത ഒരു സംഭവം?", hint:"സംഭവം · കാലം · നിങ്ങളുടെ തോന്നൽ"},
-    {ch:"College", en:"Tell about your college days — course, friends, hostel life.", q:"കോളേജ് കാലം എങ്ങനെയായിരുന്നു? കോഴ്സ്, കൂട്ടുകാർ, ഹോസ്റ്റൽ ജീവിതം?", hint:"കോളേജ് · കോഴ്സ് · കൂട്ടുകാർ · ഹോസ്റ്റൽ"},
-    {ch:"Marriage & Family", en:"Do you remember your first love — what was it like?", q:"നിങ്ങളുടെ ആദ്യ പ്രണയം ഓർമയുണ്ടോ? അതെങ്ങനെയായിരുന്നു?", hint:"ആര് · എപ്പോൾ · ആ തോന്നൽ"},
-    {ch:"Work", en:"Did you do any part-time work? Tell about it.", q:"വല്ല പാർട്ട്-ടൈം ജോലിയും ചെയ്തിരുന്നോ? അതിനെക്കുറിച്ച് പറയൂ.", hint:"ഏത് ജോലി · എപ്പോൾ · എന്തിന്"},
-    {ch:"Work", en:"What was your main full-time work, and how did you choose it?", q:"നിങ്ങളുടെ പ്രധാന (ഫുൾ-ടൈം) ജോലി എന്തായിരുന്നു? അത് എങ്ങനെ തിരഞ്ഞെടുത്തു?", hint:"ജോലി · സ്ഥാപനം · വർഷങ്ങൾ"},
-    {ch:"Work", en:"What do you remember about your first salary? How did you use it?", q:"ആദ്യത്തെ ശമ്പളത്തെക്കുറിച്ച് എന്താണ് ഓർമ? അത് എന്തിന് ഉപയോഗിച്ചു?", hint:"തുക · ആദ്യം എന്തിന് ചെലവാക്കി · തോന്നൽ"},
-    {ch:"Work", en:"An achievement at work you are most proud of?", q:"ജോലിയിൽ ഏറ്റവും അഭിമാനം തോന്നിയ ഒരു നേട്ടം?", hint:"എന്ത് ചെയ്തു · ആരൊക്കെ കൂടെയുണ്ടായിരുന്നു"},
-    {ch:"Marriage & Family", en:"How was your marriage, and how did you first meet your spouse?", q:"വിവാഹം എങ്ങനെയായിരുന്നു? ജീവിതപങ്കാളിയെ ആദ്യം എങ്ങനെ കണ്ടുമുട്ടി?", hint:"എങ്ങനെ കണ്ടുമുട്ടി · വർഷം · ചടങ്ങ്"},
-    {ch:"Marriage & Family", en:"Tell about your wife — her nature, and what you love about her.", q:"നിങ്ങളുടെ ഭാര്യയെക്കുറിച്ച് പറയൂ — അവരുടെ സ്വഭാവം, നിങ്ങൾക്ക് ഇഷ്ടമുള്ളത്.", hint:"പേര് · സ്വഭാവം · ഒന്നിച്ചുള്ള ജീവിതം"},
-    {ch:"Marriage & Family", en:"A happiest memory from your family life?", q:"കുടുംബജീവിതത്തിലെ ഏറ്റവും സന്തോഷകരമായ ഒരു ഓർമ?", hint:"സന്ദർഭം · ആരൊക്കെ · എവിടെ"},
-    {ch:"Children", en:"Do you remember the day your first child was born?", q:"ആദ്യത്തെ കുഞ്ഞ് ജനിച്ച ദിവസം ഓർമയുണ്ടോ? ആ നിമിഷം എങ്ങനെയായിരുന്നു?", hint:"ദിവസം · ആ തോന്നൽ · പേര്"},
-    {ch:"Children", en:"How many children, and can you tell about each one?", q:"നിങ്ങളുടെ മക്കൾ എത്ര പേർ? ഓരോരുത്തരെക്കുറിച്ചും പറയാമോ?", hint:"പേരുകൾ · അവർ ഇപ്പോൾ എന്ത് ചെയ്യുന്നു"},
-    {ch:"Children", en:"A sweet memory from your children's childhood?", q:"മക്കളുടെ ബാല്യകാലത്തെ ഒരു മധുര ഓർമ?", hint:"ഒരു സംഭവം · അവരുടെ കുസൃതികൾ"},
-    {ch:"Reflections", en:"What habits or daily routines have shaped your life?", q:"നിങ്ങളുടെ ജീവിതം രൂപപ്പെടുത്തിയ ശീലങ്ങൾ (habits) എന്തൊക്കെയാണ്?", hint:"ദിനചര്യ · നല്ല ശീലങ്ങൾ · അച്ചടക്കം"},
-    {ch:"Reflections", en:"In what way do you feel you are different from others?", q:"മറ്റുള്ളവരിൽ നിന്ന് നിങ്ങൾ വ്യത്യസ്തനാണെന്ന് തോന്നുന്നത് ഏത് കാര്യത്തിലാണ്?", hint:"സ്വഭാവം · കാഴ്ചപ്പാട് · കഴിവ്"},
-    {ch:"Reflections", en:"How do you like to mix with people and society?", q:"ആളുകളുമായും സമൂഹവുമായും നിങ്ങൾ എങ്ങനെ ഇടപഴകുന്നു?", hint:"കൂട്ടുകെട്ട് · സമൂഹത്തിലെ പങ്ക്"},
-    {ch:"Reflections", en:"Or are there times you prefer to be on your own? Why?", q:"അതോ ചിലപ്പോൾ ഒറ്റയ്ക്കിരിക്കാൻ ഇഷ്ടപ്പെടുന്നുവോ? എന്തുകൊണ്ട്?", hint:"ഏകാന്തത · കാരണം · തോന്നൽ"},
-    {ch:"Reflections", en:"Tell about a time you helped someone, or how you like to help.", q:"മറ്റുള്ളവരെ സഹായിച്ച ഒരു അനുഭവം, അല്ലെങ്കിൽ നിങ്ങൾ എങ്ങനെ സഹായിക്കാൻ ഇഷ്ടപ്പെടുന്നു?", hint:"ഒരു സംഭവം · ആരെ · എന്തുകൊണ്ട്"},
-    {ch:"Reflections", en:"What is your view about money in life?", q:"ജീവിതത്തിൽ പണത്തെക്കുറിച്ചുള്ള നിങ്ങളുടെ കാഴ്ചപ്പാട് എന്താണ്?", hint:"പണത്തിന്റെ സ്ഥാനം · സമ്പാദ്യം · ചെലവ്"},
-    {ch:"Later life", en:"What are you most proud of in your life, and why?", q:"ജീവിതത്തിൽ ഏറ്റവും അഭിമാനിക്കുന്ന കാര്യം എന്താണ്? എന്തുകൊണ്ട്?", hint:"എന്ത് · എന്തുകൊണ്ട്"},
-    {ch:"Later life", en:"The biggest lesson life has taught you?", q:"കടന്നുവന്ന വഴിയിൽ ജീവിതം പഠിപ്പിച്ച വലിയ പാഠം?", hint:"ഒരു പാഠം · അത് എങ്ങനെ പഠിച്ചു"},
-    {ch:"Later life", en:"A message you would give to the coming generations?", q:"വരുംതലമുറയ്ക്ക് നൽകാൻ നിങ്ങളുടെ ഒരു സന്ദേശം?", hint:"കുറച്ച് വാക്കുകൾ · നിങ്ങളുടെ ആഗ്രഹം"}
+    {ch:"Childhood", en:"Let's begin at the beginning — where and in what year were you born?", q:"തുടക്കം മുതൽ തന്നെ തുടങ്ങാം — താങ്കൾ എവിടെയാണ്, ഏത് വർഷമാണ് ജനിച്ചത്?", hint:"വർഷം · സ്ഥലം · ഗ്രാമം/നഗരം"},
+    {ch:"Childhood", en:"What were your father and mother like, and what did they do?", q:"താങ്കളുടെ അച്ഛനും അമ്മയും എങ്ങനെയുള്ളവരായിരുന്നു? അവർ എന്ത് ജോലിയാണ് ചെയ്തിരുന്നത്?", hint:"പേര് · സ്വഭാവം · ജോലി"},
+    {ch:"Childhood", en:"Can you describe the home and village of your childhood?", q:"താങ്കളുടെ ബാല്യകാലത്തെ വീടും നാടും ഒന്ന് വിവരിക്കാമോ?", hint:"വീട് · അയൽപക്കം · കളിച്ചിരുന്ന സ്ഥലങ്ങൾ"},
+    {ch:"Childhood", en:"How many brothers and sisters, and a memory with them?", q:"എത്ര സഹോദരങ്ങൾ ഉണ്ടായിരുന്നു? അവരോടൊപ്പമുള്ള ഒരു ഓർമ പങ്കുവെക്കാമോ?", hint:"എണ്ണം · പേരുകൾ · ഒന്നിച്ചുള്ള നിമിഷങ്ങൾ"},
+    {ch:"School", en:"What were your school days like, and which school?", q:"താങ്കളുടെ സ്കൂൾ കാലം എങ്ങനെയായിരുന്നു? ഏത് സ്കൂളിലാണ് പഠിച്ചത്?", hint:"സ്കൂൾ · ഇഷ്ട വിഷയം · അധ്യാപകർ"},
+    {ch:"School", en:"Who were your close friends? Share a little story.", q:"അടുത്ത കൂട്ടുകാർ ആരൊക്കെയായിരുന്നു? അവരെക്കുറിച്ച് ഒരു കൊച്ചു കഥ പറയാമോ?", hint:"പേരുകൾ · ഒന്നിച്ചുള്ള കുസൃതികൾ"},
+    {ch:"School", en:"An unforgettable moment from your student days?", q:"വിദ്യാർഥി കാലത്തെ മറക്കാനാവാത്ത ഒരു സംഭവം ഏതാണ്?", hint:"സംഭവം · കാലം · അന്നത്തെ തോന്നൽ"},
+    {ch:"College", en:"Tell about your college days — course, friends, hostel life.", q:"താങ്കളുടെ കോളേജ് കാലം എങ്ങനെയായിരുന്നു? കോഴ്സ്, കൂട്ടുകാർ, ഹോസ്റ്റൽ ജീവിതം — ഒന്ന് പറയാമോ?", hint:"കോളേജ് · കോഴ്സ് · കൂട്ടുകാർ · ഹോസ്റ്റൽ"},
+    {ch:"Marriage & Family", en:"Do you remember your first love — what was it like?", q:"താങ്കളുടെ ആദ്യ പ്രണയം ഓർമയുണ്ടോ? അത് എങ്ങനെയുള്ളതായിരുന്നു?", hint:"ആര് · എപ്പോൾ · ആ തോന്നൽ"},
+    {ch:"Work", en:"Did you do any part-time work? Tell about it.", q:"എന്തെങ്കിലും പാർട്ട്-ടൈം ജോലി ചെയ്തിരുന്നോ? അതിനെക്കുറിച്ച് പറയാമോ?", hint:"ഏത് ജോലി · എപ്പോൾ · എന്തിനുവേണ്ടി"},
+    {ch:"Work", en:"What was your main full-time work, and how did you choose it?", q:"താങ്കളുടെ പ്രധാന (ഫുൾ-ടൈം) ജോലി എന്തായിരുന്നു? അത് എങ്ങനെയാണ് തിരഞ്ഞെടുത്തത്?", hint:"ജോലി · സ്ഥാപനം · എത്ര വർഷം"},
+    {ch:"Work", en:"What do you remember about your first salary? How did you use it?", q:"ആദ്യത്തെ ശമ്പളത്തെക്കുറിച്ച് എന്താണ് ഓർമ? അത് എന്തിനാണ് ഉപയോഗിച്ചത്?", hint:"തുക · ആദ്യം എന്തിന് ചെലവാക്കി · തോന്നൽ"},
+    {ch:"Work", en:"An achievement at work you are most proud of?", q:"ജോലിയിൽ ഏറ്റവും അഭിമാനം തോന്നിയ ഒരു നേട്ടം ഏതാണ്?", hint:"എന്ത് ചെയ്തു · ആരൊക്കെ കൂടെയുണ്ടായിരുന്നു"},
+    {ch:"Marriage & Family", en:"How was your marriage, and how did you first meet your spouse?", q:"താങ്കളുടെ വിവാഹം എങ്ങനെയായിരുന്നു? ജീവിതപങ്കാളിയെ ആദ്യമായി എങ്ങനെയാണ് കണ്ടുമുട്ടിയത്?", hint:"എങ്ങനെ കണ്ടുമുട്ടി · വർഷം · ചടങ്ങ്"},
+    {ch:"Marriage & Family", en:"Tell about your wife — her nature, and what you love about her.", q:"താങ്കളുടെ ഭാര്യയെക്കുറിച്ച് പറയാമോ — അവരുടെ സ്വഭാവവും താങ്കൾക്ക് ഏറ്റവും ഇഷ്ടമുള്ളതും?", hint:"പേര് · സ്വഭാവം · ഒന്നിച്ചുള്ള ജീവിതം"},
+    {ch:"Marriage & Family", en:"A happiest memory from your family life?", q:"കുടുംബജീവിതത്തിലെ ഏറ്റവും സന്തോഷകരമായ ഒരു ഓർമ ഏതാണ്?", hint:"സന്ദർഭം · ആരൊക്കെ · എവിടെ"},
+    {ch:"Children", en:"Do you remember the day your first child was born?", q:"ആദ്യത്തെ കുഞ്ഞ് ജനിച്ച ദിവസം ഓർമയുണ്ടോ? ആ നിമിഷം എങ്ങനെയായിരുന്നു?", hint:"ദിവസം · ആ തോന്നൽ · കുഞ്ഞിന്റെ പേര്"},
+    {ch:"Children", en:"How many children, and can you tell about each one?", q:"താങ്കൾക്ക് എത്ര മക്കളുണ്ട്? ഓരോരുത്തരെക്കുറിച്ചും ഒന്ന് പറയാമോ?", hint:"പേരുകൾ · അവർ ഇപ്പോൾ എന്ത് ചെയ്യുന്നു"},
+    {ch:"Children", en:"A sweet memory from your children's childhood?", q:"മക്കളുടെ ബാല്യകാലത്തെ ഒരു മധുരമുള്ള ഓർമ ഏതാണ്?", hint:"ഒരു സംഭവം · അവരുടെ കുസൃതികൾ"},
+    {ch:"Reflections", en:"What habits or daily routines have shaped your life?", q:"താങ്കളുടെ ജീവിതം രൂപപ്പെടുത്തിയ ശീലങ്ങൾ ഏതൊക്കെയാണ്?", hint:"ദിനചര്യ · നല്ല ശീലങ്ങൾ · അച്ചടക്കം"},
+    {ch:"Reflections", en:"In what way do you feel you are different from others?", q:"മറ്റുള്ളവരിൽനിന്ന് താങ്കൾ വ്യത്യസ്തനാണെന്ന് തോന്നുന്നത് ഏത് കാര്യത്തിലാണ്?", hint:"സ്വഭാവം · കാഴ്ചപ്പാട് · കഴിവ്"},
+    {ch:"Reflections", en:"How do you like to mix with people and society?", q:"ആളുകളുമായും സമൂഹവുമായും താങ്കൾ എങ്ങനെയാണ് ഇടപഴകാറുള്ളത്?", hint:"കൂട്ടുകെട്ട് · സമൂഹത്തിലെ പങ്ക്"},
+    {ch:"Reflections", en:"Or are there times you prefer to be on your own? Why?", q:"അതോ ചിലപ്പോൾ ഒറ്റയ്ക്കിരിക്കാനാണോ ഇഷ്ടം? എന്തുകൊണ്ട്?", hint:"ഏകാന്തത · കാരണം · തോന്നൽ"},
+    {ch:"Reflections", en:"Tell about a time you helped someone, or how you like to help.", q:"മറ്റുള്ളവരെ സഹായിച്ച ഒരു അനുഭവം, അല്ലെങ്കിൽ താങ്കൾ എങ്ങനെയാണ് സഹായിക്കാൻ ഇഷ്ടപ്പെടുന്നത്?", hint:"ഒരു സംഭവം · ആരെ · എന്തുകൊണ്ട്"},
+    {ch:"Reflections", en:"What is your view about money in life?", q:"ജീവിതത്തിൽ പണത്തെക്കുറിച്ച് താങ്കളുടെ കാഴ്ചപ്പാട് എന്താണ്?", hint:"പണത്തിന്റെ സ്ഥാനം · സമ്പാദ്യം · ചെലവ്"},
+    {ch:"Later life", en:"What are you most proud of in your life, and why?", q:"ജീവിതത്തിൽ താങ്കൾ ഏറ്റവും അഭിമാനിക്കുന്ന കാര്യം എന്താണ്? എന്തുകൊണ്ട്?", hint:"എന്ത് · എന്തുകൊണ്ട്"},
+    {ch:"Later life", en:"The biggest lesson life has taught you?", q:"കടന്നുവന്ന വഴിയിൽ ജീവിതം താങ്കളെ പഠിപ്പിച്ച വലിയ പാഠം എന്താണ്?", hint:"ഒരു പാഠം · അത് എങ്ങനെ പഠിച്ചു"},
+    {ch:"Later life", en:"A message you would give to the coming generations?", q:"വരുംതലമുറയ്ക്ക് നൽകാൻ താങ്കളുടെ ഒരു സന്ദേശം എന്താണ്?", hint:"കുറച്ച് വാക്കുകൾ · താങ്കളുടെ ആഗ്രഹം"}
   ];
   var qi=0, freeChapter="Other", followup=null, pendingFollow=false, followupSeq=0, followDepth=0;
   var FOLLOW_MAX=3;
@@ -960,22 +960,38 @@
     if(window.claude && typeof window.claude.use==='function'){ try{ sample=await window.claude.use("sample"); }catch(e){} }
     proseBusy=true; proseEl.textContent="Writing the biography... ✍️";
     var body=grouped().map(function(s){ return "["+s.chapter+"]\n"+s.items.map(function(e){return "- "+e.text.trim();}).join("\n"); }).join("\n\n");
-    var prompt="You are a skilled Malayalam biographer. Below are a person's life-story notes in Malayalam, grouped under chapter headings in [brackets]. "+
-      "Rewrite them into a polished, professional autobiography in the FIRST PERSON, in literary Malayalam. "+
-      "Keep the chapters: write each chapter heading on its own line, then flowing paragraphs under it. Join related notes smoothly; do NOT invent facts not in the notes. "+
+    var prompt="You are a skilled Malayalam biographer and editor. Below are a person's life-story notes in Malayalam, grouped under chapter headings in [brackets]. The notes come from speech-to-text, so they may have small spelling or word mistakes. "+
+      "Rewrite them into a polished, professional autobiography in the FIRST PERSON, in clear, correct, natural literary Malayalam. "+
+      "Gently fix obvious speech-to-text spelling and grammar errors and make every sentence read clearly, but do NOT change the meaning and do NOT invent any facts that are not in the notes. "+
+      "Keep the chapters: write each chapter heading on its own line, then smooth, flowing paragraphs under it. "+
       "Output only the biography in Malayalam, with blank lines between paragraphs. No English, no preamble.\n\n"+body;
+    var out="", aiok=false;
     try{
-      var out="";
-      if(sample){ var res=await sample(prompt,{ modelTier:"complex", onText:function(o){ proseEl.textContent=o.text||"Writing... ✍️"; } }); out=(res&&res.text)?res.text:proseEl.textContent; }
-      else if(effGemKey()){ out=await geminiChat(prompt); proseEl.textContent=out; }
-      else if(effAnthKey()){ out=await anthropicChat(prompt); proseEl.textContent=out; }
-      else if(effKey()){ out=await openaiChat(prompt); proseEl.textContent=out; }
-      else { out=await pollinationsChat(prompt); proseEl.textContent=out; }
-      if(!out||!out.trim()) throw new Error("empty");
-      proseText=(out||"").trim(); proseEl.textContent=proseText; try{ localStorage.setItem("bio_prose_v1",proseText); }catch(e){} toast("Prose ready ✓");
-    }catch(err){ proseEl.textContent="Could not rewrite ("+((err&&err.message)||"error")+"). Check your internet / API key and tap ↻ Rewrite."; }
+      if(sample){ var res=await sample(prompt,{ modelTier:"default", onText:function(o){ proseEl.textContent=o.text||"Writing... ✍️"; } }); out=(res&&res.text)?res.text:""; }
+      else if(effGemKey()){ out=(await geminiChat(prompt))||""; }
+      else if(effAnthKey()){ out=(await anthropicChat(prompt))||""; }
+      else if(effKey()){ out=(await openaiChat(prompt))||""; }
+      else { try{ out=(await pollinationsChat(prompt))||""; }catch(e){ out=""; } }
+      if(out && out.trim()) aiok=true;
+    }catch(err){ aiok=false; }
+    if(aiok){
+      proseText=out.trim(); proseEl.textContent=proseText; toast("Prose ready ✓");
+    } else {
+      proseText=localProse(); proseEl.textContent=proseText;
+      toast("Basic version ready (works offline)");
+    }
+    try{ localStorage.setItem("bio_prose_v1",proseText); }catch(e){}
     proseBusy=false;
   };
+  // Offline fallback: turn the saved points into readable paragraphs, no AI, no internet.
+  function localProse(){
+    var secs=grouped().map(function(s){
+      var sents=s.items.map(function(e){ var t=(e.text||"").trim(); if(t && !/[.!?।…]$/.test(t)) t+="."; return t; }).filter(Boolean);
+      var paras=[]; for(var i=0;i<sents.length;i+=3){ paras.push(sents.slice(i,i+3).join(" ")); }
+      return s.chapter+"\n\n"+paras.join("\n\n");
+    });
+    return secs.join("\n\n\n").trim();
+  }
 
   /* ---------- PDF ---------- */
   window.exportPDF=function(){
