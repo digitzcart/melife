@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Melife</title>
+<meta name="theme-color" content="#b4552d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Melife">
+<link rel="apple-touch-icon" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="%23b4552d"/><rect x="42" y="20" width="16" height="36" rx="8" fill="%23ffffff"/><path d="M32 48a18 18 0 0 0 36 0" fill="none" stroke="%23ffffff" stroke-width="5"/><line x1="50" y1="66" x2="50" y2="78" stroke="%23ffffff" stroke-width="5"/><line x1="38" y1="80" x2="62" y2="80" stroke="%23ffffff" stroke-width="5"/></svg>'>
+<link rel="icon" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="%23b4552d"/><rect x="42" y="20" width="16" height="36" rx="8" fill="%23ffffff"/><path d="M32 48a18 18 0 0 0 36 0" fill="none" stroke="%23ffffff" stroke-width="5"/><line x1="50" y1="66" x2="50" y2="78" stroke="%23ffffff" stroke-width="5"/><line x1="38" y1="80" x2="62" y2="80" stroke="%23ffffff" stroke-width="5"/></svg>'>
+<style>
+  :root{
+    --bg:#f6f1e7; --card:#fffdf8; --ink:#2e2a23; --muted:#8a8172;
+    --accent:#b4552d; --accent2:#7a8b4a; --line:#e6ddcc; --danger:#b23b3b;
+    --shadow:0 2px 10px rgba(0,0,0,.08);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Malayalam","Manjari",sans-serif;
+    font-size:20px; line-height:1.6; padding-bottom:30px;
+  }
+  .app{display:flex; align-items:stretch; min-height:100vh}
+  .side{width:122px; flex-shrink:0; background:var(--accent); color:#fff; position:sticky; top:0; align-self:flex-start; height:100vh; overflow-y:auto; box-shadow:var(--shadow); z-index:10}
+  .side .brand{padding:14px 10px 12px; font-weight:700; font-size:1.05rem; line-height:1.2}
+  .side nav{display:flex; flex-direction:column; gap:5px; padding:4px 8px}
+  .side nav button{text-align:left; border:none; padding:12px 9px; border-radius:10px; background:rgba(255,255,255,.14); color:#fff; font-size:.82rem; font-weight:600; font-family:inherit; cursor:pointer}
+  .side nav button.active{background:#fff; color:var(--accent)}
+  .side nav button.micnav{background:var(--accent2); color:#fff; text-align:center; margin-top:10px; font-size:1rem}
+  .side nav button.micnav.rec{background:var(--danger); animation:pulse 1.3s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(178,59,59,.5)}70%{box-shadow:0 0 0 12px rgba(178,59,59,0)}100%{box-shadow:0 0 0 0 rgba(178,59,59,0)}}
+  .content{flex:1; min-width:0}
+  main{padding:16px; max-width:820px; margin:0 auto}
+  .view{display:none}
+  .view.active{display:block}
+  @media (min-width:700px){
+    body{font-size:21px}
+    .side{width:180px}
+    .side .brand{font-size:1.3rem; padding:18px 14px 14px}
+    .side nav button{font-size:1rem; padding:14px 14px}
+    main{padding:26px}
+    .mic{width:120px; height:120px; font-size:3.2rem}
+  }
+  body.fs-normal{font-size:18px}
+  body.fs-large{font-size:20px}
+  body.fs-xl{font-size:24px}
+  body.theme-white{--bg:#ffffff; --card:#fafafa; --line:#e6e6e6}
+  body.theme-dark{--bg:#1c1a17; --card:#272320; --ink:#ece6da; --muted:#a79e8e; --line:#39342d}
+
+  .mic-wrap{text-align:center; margin:10px 0 10px}
+  .mic{width:104px; height:104px; border-radius:50%; border:none; background:var(--accent2); color:#fff; font-size:2.8rem; cursor:pointer; box-shadow:var(--shadow); transition:transform .1s}
+  .mic:active{transform:scale(.95)}
+  .mic.rec{background:var(--danger); animation:pulse 1.3s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(178,59,59,.5)}70%{box-shadow:0 0 0 18px rgba(178,59,59,0)}100%{box-shadow:0 0 0 0 rgba(178,59,59,0)}}
+  .status{min-height:22px; font-size:.9rem; color:var(--muted); margin-top:8px}
+
+  label.fieldlbl{display:block; font-size:.85rem; color:var(--muted); margin:4px 2px}
+  textarea{width:100%; min-height:110px; border:1.5px solid var(--line); border-radius:14px; padding:14px; font-size:1.15rem; font-family:inherit; line-height:1.7; background:var(--card); color:var(--ink); resize:vertical}
+  .storybox{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; font-size:1.14rem; line-height:1.95; color:var(--ink); white-space:pre-wrap; word-break:break-word; min-height:52vh; max-height:66vh; overflow-y:auto; box-shadow:var(--shadow)}
+  .storybox.flash{animation:flash 1s ease}
+  textarea:focus{outline:none; border-color:var(--accent2)}
+
+  .btn{border:none; padding:14px 8px; border-radius:12px; font-size:1rem; font-weight:700; font-family:inherit; cursor:pointer; box-shadow:var(--shadow)}
+  .btn.primary{background:var(--accent); color:#fff}
+  .btn.ghost{background:var(--card); color:var(--ink); border:1.5px solid var(--line); box-shadow:none}
+  .btn.small{padding:8px 12px; font-size:.85rem; box-shadow:none}
+  .btn:active{transform:scale(.98)}
+  .row{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap}
+  .row .btn{flex:1}
+
+  /* guided question card */
+  .qcard{background:#eef4e4; border:1px solid #cfe0b0; border-radius:16px; padding:14px; margin-bottom:12px}
+  .qtop{display:flex; justify-content:space-between; align-items:center; margin-bottom:6px}
+  .qchap{background:var(--accent2); color:#fff; font-size:.75rem; font-weight:700; padding:3px 11px; border-radius:20px}
+  .qfree{border:1px solid #cfe0b0; background:#fff; color:#4f6327; border-radius:9px; padding:6px 10px; font-size:.8rem; font-family:inherit; cursor:pointer}
+  .qtexten{font-size:.92rem; color:#6b7a4a; font-weight:600; margin:2px 0 1px}
+  .qtext{font-size:1.25rem; font-weight:600; color:#38451f; line-height:1.5; margin:0 0 6px}
+  .qhint{font-size:.82rem; color:#6b7a4a; margin:0 0 10px}
+  .qhint:empty{display:none}
+  .qnav{display:flex; justify-content:space-between; align-items:center}
+  .qnav button{border:1px solid #cfe0b0; background:#fff; color:#4f6327; border-radius:10px; padding:9px 14px; font-size:.9rem; font-weight:600; font-family:inherit; cursor:pointer}
+  .qcount{font-size:.8rem; color:#6b7a4a}
+  #freebar{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  #freebar select{font-family:inherit; font-size:.95rem; padding:9px 10px; border-radius:10px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); flex:1}
+
+  .entry{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:var(--shadow)}
+  .entry .meta{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px}
+  .entry .date{font-size:.8rem; color:var(--muted)}
+  .entry .num{background:var(--accent); color:#fff; font-size:.82rem; font-weight:700; padding:3px 11px; border-radius:20px}
+  .entry .chip{background:#eef4e4; color:#4f6327; font-size:.72rem; font-weight:600; padding:3px 9px; border-radius:20px; border:1px solid #cfe0b0}
+  .entry .qp{font-size:.78rem; color:var(--muted); font-style:italic; margin-bottom:4px}
+  .entry .text{white-space:pre-wrap; word-break:break-word}
+  .entry .text .ptnum{color:var(--accent); font-weight:700}
+  .entry .acts{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap}
+  .entry .acts button{border:1px solid var(--line); background:#fff; border-radius:9px; padding:7px 11px; font-size:.85rem; font-family:inherit; cursor:pointer; color:var(--ink)}
+  .entry .acts button.del{color:var(--danger); border-color:#e8cccc}
+  .entry .acts button.play{color:var(--accent2); border-color:#cfe0b0}
+  .empty{text-align:center; color:var(--muted); padding:40px 10px}
+
+  .liveitem{background:var(--card); border:1px solid var(--line); border-radius:11px; padding:9px 12px; margin-bottom:7px; font-size:1rem; word-break:break-word}
+  .liveitem .ptnum{color:var(--accent); font-weight:700; margin-right:4px}
+  .liveitem.flash{animation:flash .9s ease}
+  @keyframes flash{0%{background:#eef4e4}100%{background:var(--card)}}
+
+  .chapterhead{font-size:1.05rem; font-weight:700; color:var(--accent); margin:16px 0 6px; border-bottom:2px solid var(--line); padding-bottom:4px}
+  .consol-text{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; white-space:pre-wrap; word-break:break-word; min-height:62vh; font-size:1.08rem; line-height:1.8; box-shadow:var(--shadow)}
+  .note{background:#fff7ec; border:1px solid #f0dcbf; border-radius:12px; padding:12px 14px; font-size:.86rem; color:#6b5a3a; margin:14px 0}
+  .note b{color:var(--accent)}
+  .tip{background:#fdeceb; border:1px solid #f1c9c4; border-radius:12px; padding:11px 14px; font-size:.86rem; color:#8a3b33; margin-bottom:12px}
+  .remind{background:#e8f0fb; border:1px solid #bcd4f0; border-radius:12px; padding:11px 14px; font-size:.9rem; color:#2f4d73; margin-bottom:12px}
+  .remind .btn{margin-top:8px; width:100%}
+  .easy{background:#eef4e4; border:1px solid #cfe0b0; border-radius:14px; padding:12px 14px; margin-bottom:6px}
+  .easy-h{font-weight:700; color:#4f6327; margin-bottom:6px; font-size:.98rem}
+  .easy ol{margin:0; padding-left:1.25em; font-size:.92rem; color:#44502a}
+  .easy ol li{margin:3px 0}
+  .easy b{color:var(--accent2)}
+  h2.sec{font-size:1.05rem; margin:18px 0 8px}
+  input[type=file]{display:none}
+  .count{font-size:.82rem; color:var(--muted); margin-top:6px}
+  .count a{color:var(--accent); text-decoration:none; font-weight:600}
+  .searchbox{width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 14px; font-size:1rem; font-family:inherit; background:var(--card); color:var(--ink); margin-bottom:12px}
+  .searchbox:focus{outline:none; border-color:var(--accent2)}
+  .setrow{display:flex; justify-content:space-between; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; box-shadow:var(--shadow)}
+  .setlbl{font-size:.95rem; font-weight:600}
+  .setlbl span{display:block; font-weight:400; font-size:.78rem; color:var(--muted); margin-top:2px}
+  .setrow select, .setrow input{font-family:inherit; font-size:.95rem; padding:9px 10px; border-radius:10px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); max-width:54%}
+  .modal{position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:100; padding:20px}
+  .modal.show{display:flex}
+  .modalbox{background:var(--card); color:var(--ink); border-radius:16px; padding:18px; max-width:420px; width:100%; box-shadow:0 12px 44px rgba(0,0,0,.35)}
+  .modalmsg{font-size:1.05rem; margin-bottom:14px; white-space:pre-wrap; line-height:1.5}
+  .modalinput{width:100%; min-height:110px; border:1.5px solid var(--line); border-radius:12px; padding:12px; font-family:inherit; font-size:1.1rem; line-height:1.6; background:var(--bg); color:var(--ink); margin-bottom:14px}
+  .modalbtns{display:flex; gap:10px}
+  .modalbtns .btn{flex:1}
+  .toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:11px 18px; border-radius:30px; font-size:.9rem; opacity:0; pointer-events:none; transition:opacity .25s; z-index:110}
+  .toast.show{opacity:.96}
+
+  /* print / PDF */
+  #printArea{display:none}
+  @media print{
+    .app,.toast{display:none!important}
+    #printArea{display:block!important; color:#000; font-family:Georgia,"Times New Roman",serif; padding:6mm 8mm}
+    #printArea h1{font-size:24pt; text-align:center; margin:0 0 4pt}
+    #printArea .sub{text-align:center; font-size:11pt; color:#444; margin-bottom:16pt}
+    #printArea h2{font-size:15pt; margin:16pt 0 4pt; border-bottom:1px solid #999; padding-bottom:2pt}
+    #printArea p{font-size:12pt; line-height:1.65; margin:6pt 0; text-align:justify}
+  }
+</style>
+</head>
+<body class="fs-large theme-warm">
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">🎙️ Melife</div>
+    <nav>
+      <button id="tab-write" class="active" onclick="showView('write')">✍️ Write</button>
+      <button id="tab-list" onclick="showView('list')">📚 Points</button>
+      <button id="tab-consol" onclick="showView('consol')">✏️ Edit</button>
+      <button id="tab-help" onclick="showView('help')">❓ Help</button>
+      <button id="tab-settings" onclick="showView('settings')">⚙️ Settings</button>
+      <button id="micBtn" class="micnav" onclick="micFromMenu()">🎙️ Mic</button>
+    </nav>
+  </aside>
+  <div class="content">
+<main>
+  <!-- WRITE -->
+  <section id="view-write" class="view active">
+
+    <div class="qcard" id="qcard">
+      <div class="qtop">
+        <span class="qchap" id="qchap"></span>
+        <span><button class="qfree" onclick="replayQuestion()">🔊 Hear</button> <button class="qfree" onclick="toggleGuided()">✋ Free talk</button></span>
+      </div>
+      <div class="qtexten" id="qtexten"></div>
+      <div class="qtext" id="qtext"></div>
+      <div class="qhint" id="qhint"></div>
+      <div class="qnav">
+        <button onclick="prevQ()">◀ Back</button>
+        <span class="qcount" id="qcount"></span>
+        <button onclick="nextQ()">Skip ▶</button>
+      </div>
+    </div>
+
+    <div id="freebar" style="display:none">
+      <select id="freeChapter" onchange="setFreeChapter(this.value)">
+        <option value="Childhood">Childhood</option>
+        <option value="School">School</option>
+        <option value="College">College</option>
+        <option value="Work">Work</option>
+        <option value="Marriage & Family">Marriage & Family</option>
+        <option value="Children">Children</option>
+        <option value="Reflections">Reflections</option>
+        <option value="Later life">Later life</option>
+        <option value="Other" selected>Other</option>
+      </select>
+      <button class="btn ghost small" onclick="toggleGuided()">❓ Questions</button>
+    </div>
+
+    <div class="status" id="status" style="text-align:center; margin:4px 0 10px">Answer by voice (🎙️ Mic in the menu) or by typing below</div>
+    <label class="fieldlbl">Your answer — type or record (saves when you pause / press Next):</label>
+    <textarea id="draft" placeholder="Type or record the answer here..."></textarea>
+    <div class="count"><span id="count">0 characters</span> &nbsp;·&nbsp; <a href="#" onclick="commitManual();return false;">Save now</a> &nbsp;·&nbsp; <a href="#" onclick="clearDraft();return false;">Clear</a> <span id="undoWrap" style="display:none">&nbsp;·&nbsp; <a href="#" onclick="undo();return false;">↶ Undo</a></span></div>
+
+    <div id="livePoints"></div>
+  </section>
+
+  <!-- LIST -->
+  <section id="view-list" class="view">
+    <h2 class="sec">Saved points</h2>
+    <input id="searchBox" class="searchbox" type="search" placeholder="🔎 Search points..." oninput="renderList()">
+    <div style="margin-bottom:10px"><a href="#" id="undoList" onclick="undo();return false;" style="display:none; color:var(--accent); font-weight:600; text-decoration:none">↶ Undo last change</a></div>
+    <div id="entries"></div>
+  </section>
+
+  <!-- CONSOLIDATED -->
+  <section id="view-consol" class="view">
+    <h2 class="sec">Full biography</h2>
+    <div class="row" style="margin-top:0;margin-bottom:12px">
+      <button class="btn primary small" id="modePoints" onclick="setConsolMode('points')" style="flex:1">📝 Points</button>
+      <button class="btn ghost small" id="modeProse" onclick="setConsolMode('prose')" style="flex:1">✨ Prose (AI)</button>
+    </div>
+
+    <div id="pointsBlock">
+      <div class="row" style="margin-top:0;margin-bottom:12px">
+        <button class="btn ghost small" onclick="listenConsol()">🔊 Listen</button>
+        <button class="btn ghost small" onclick="stopSpeak()">⏹ Stop</button>
+        <button class="btn ghost small" onclick="copyConsol()">📋 Copy</button>
+        <button class="btn ghost small" onclick="exportPDF()">📄 PDF</button>
+      </div>
+      <div class="consol-text" id="consol"></div>
+    </div>
+
+    <div id="proseBlock" style="display:none">
+      <div class="row" style="margin-top:0;margin-bottom:12px">
+        <button class="btn ghost small" onclick="listenProse()">🔊 Listen</button>
+        <button class="btn ghost small" onclick="stopSpeak()">⏹ Stop</button>
+        <button class="btn ghost small" onclick="copyProse()">📋 Copy</button>
+        <button class="btn ghost small" onclick="exportPDF()">📄 PDF</button>
+        <button class="btn ghost small" onclick="makeProse(true)">↻ Rewrite</button>
+      </div>
+      <div class="consol-text" id="prose">Tap “Prose (AI)” above to turn the points into a polished, professional biography in flowing paragraphs.</div>
+      <div class="note" style="margin-top:12px"><b>About Prose:</b> rewrites your points into literary paragraphs using AI, and needs <b>internet</b> (works in the online app). Your points stay untouched. Please read and edit the result — AI can make mistakes.</div>
+    </div>
+  </section>
+
+  <!-- HELP -->
+  <section id="view-help" class="view">
+    <div class="tip" id="iframeTip" style="display:none">⚠️ The mic button may be blocked in this small preview. In the <b>Write</b> box, use your keyboard's <b>🎤</b>, or open the app in Chrome.</div>
+    <h2 class="sec">How to use Melife</h2>
+    <div class="easy">
+      <div class="easy-h">✅ Adding the life story — no save button</div>
+      <ol>
+        <li>Open <b>Write</b>. A question is shown (e.g. “Where were you born?”)</li>
+        <li>Answer by <b>voice</b> (press the big mic or the keyboard's <b>🎤</b>) <b>or by typing</b> in the box</li>
+        <li><b>Pause</b> — the answer saves automatically and the next question appears (or press <b>Enter</b> / <b>Save now</b>)</li>
+        <li>Use <b>Back / Skip</b> to move between questions, or <b>✋ Free talk</b> to speak freely</li>
+      </ol>
+    </div>
+    <div class="note">
+      <b>Tabs:</b><br>
+      <b>✍️ Write</b> — answer questions by voice.<br>
+      <b>📚 Points</b> — see, search, edit, reorder, join, listen; <b>↶ Undo</b> fixes mistakes.<br>
+      <b>✏️ Edit</b> — the whole biography by chapter, as points or AI prose, with Listen and <b>📄 PDF</b>.<br>
+      <b>⚙️ Settings</b> — name, pause time, voice language, text size, theme, and Backup.
+    </div>
+    <div class="note"><b>Voice tips:</b> the keyboard <b>🎤</b> works almost everywhere. The big mic works best in <b>Chrome</b> (allow the microphone). Speech-to-text and AI Prose need <b>internet</b>; everything else works offline.</div>
+    <div class="note"><b>Keep it safe:</b> points are stored in this phone's browser. Back up often from <b>Settings → Backup</b> (Drive / OneDrive).</div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view">
+    <h2 class="sec">Settings</h2>
+
+    <div class="setrow">
+      <div class="setlbl">Person's name<span>Shown on the PDF title</span></div>
+      <input id="setName" type="text" placeholder="My Life Story" onchange="setSetting('name',this.value)" oninput="setSetting('name',this.value)">
+    </div>
+    <div class="setrow">
+      <div class="setlbl">Auto-save pause<span>Pause this long and it saves</span></div>
+      <select id="setPause" onchange="setSetting('pause',this.value)">
+        <option value="1500">Fast (1.5s)</option>
+        <option value="2600">Normal (2.5s)</option>
+        <option value="4000">Slow (4s)</option>
+        <option value="6000">Very slow (6s)</option>
+      </select>
+    </div>
+    <div class="setrow">
+      <div class="setlbl">Read questions aloud<span>Interview mode — speaks each question</span></div>
+      <select id="setSpeak" onchange="setSetting('speakQ',this.value)">
+        <option value="on">On</option>
+        <option value="off">Off</option>
+      </select>
+    </div>
+    <div class="setrow">
+      <div class="setlbl">Interviewer voice<span>Soft, respectful tone</span></div>
+      <select id="setVoice" onchange="setSetting('voice',this.value)">
+        <option value="female">Female (soft)</option>
+        <option value="male">Male (soft)</option>
+        <option value="auto">Auto</option>
+      </select>
+    </div>
+    <div class="setrow">
+      <div class="setlbl">Voice language<span>For the mic & reading aloud</span></div>
+      <select id="setLang" onchange="setSetting('lang',this.value)">
+        <option value="ml-IN">മലയാളം (Malayalam)</option>
+        <option value="en-IN">English</option>
+        <option value="hi-IN">हिन्दी (Hindi)</option>
+        <option value="ta-IN">தமிழ் (Tamil)</option>
+        <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+        <option value="te-IN">తెలుగు (Telugu)</option>
+        <option value="ar-SA">العربية (Arabic)</option>
+      </select>
+    </div>
+    <div class="setrow">
+      <div class="setlbl">Text size</div>
+      <select id="setFont" onchange="setSetting('fontSize',this.value)">
+        <option value="normal">Normal</option>
+        <option value="large">Large</option>
+        <option value="xl">Extra large</option>
+      </select>
+    </div>
+    <div class="setrow">
+      <div class="setlbl">Theme</div>
+      <select id="setTheme" onchange="setSetting('theme',this.value)">
+        <option value="warm">Warm</option>
+        <option value="white">White</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+    <div class="note">These settings are saved on this phone.</div>
+
+    <h2 class="sec" style="margin-top:22px">🤖 AI connection</h2>
+    <div class="note" id="aiStatus" style="margin-top:0"></div>
+    <div id="aiKeyBox">
+      <div class="note" style="margin-top:0"><b>Recommended (free):</b> paste a <b>Google Gemini</b> key — it has a genuinely <b>free tier</b> (no payment needed). Get one at aistudio.google.com/apikey. <b>Owner tip:</b> paste it once into <code>BUILTIN_GEM_KEY</code> near the top of the HTML file so AI works for everyone, free, with no setup and no Claude link.</div>
+      <div class="setrow">
+        <div class="setlbl">Google Gemini key <b>(FREE)</b><span>aistudio.google.com/apikey</span></div>
+        <input id="setGemkey" type="password" placeholder="AIza..." autocomplete="off" onchange="setSetting('gemkey',this.value)">
+      </div>
+      <div class="setrow">
+        <div class="setlbl">Gemini model<span>e.g. gemini-1.5-flash</span></div>
+        <input id="setGemModel" type="text" placeholder="gemini-1.5-flash" onchange="setSetting('gemmodel',this.value)">
+      </div>
+      <div class="note" style="margin-top:0">Or, paid alternatives — Anthropic (Claude) or OpenAI (ChatGPT):</div>
+      <div class="setrow">
+        <div class="setlbl">Anthropic (Claude) key<span>Uses your Claude account</span></div>
+        <input id="setAnthkey" type="password" placeholder="sk-ant-..." autocomplete="off" onchange="setSetting('anthkey',this.value)">
+      </div>
+      <div class="setrow">
+        <div class="setlbl">Claude model<span>e.g. claude-3-5-haiku-latest</span></div>
+        <input id="setAnthModel" type="text" placeholder="claude-3-5-haiku-latest" onchange="setSetting('anthmodel',this.value)">
+      </div>
+      <div class="setrow">
+        <div class="setlbl">OpenAI (ChatGPT) key<span>Alternative to Claude</span></div>
+        <input id="setAikey" type="password" placeholder="sk-..." autocomplete="off" onchange="setSetting('aikey',this.value)">
+      </div>
+      <div class="setrow">
+        <div class="setlbl">OpenAI model<span>e.g. gpt-4o</span></div>
+        <input id="setModel" type="text" placeholder="gpt-4o" onchange="setSetting('aimodel',this.value)">
+      </div>
+      <div class="row" style="margin-top:4px"><button class="btn primary small" onclick="testAI()">🧪 Test my key now</button></div>
+      <div class="note" id="aiTestResult" style="margin-top:8px; display:none"></div>
+      <div class="note" style="margin-top:8px"><b>Ready to host?</b> After testing your key, tap below to download a copy of the app with the key <b>already built in</b> — no file editing needed. Host that file (or Add to Home Screen) and everyone gets AI, free, with no setup and no Claude link.</div>
+      <div class="row" style="margin-top:4px"><button class="btn primary" style="width:100%" onclick="exportApp()">📦 Download app for hosting (key built in)</button></div>
+      <div class="note" style="margin-top:8px">⚠️ Anthropic & OpenAI keys are paid. Gemini has a free tier. Keep keys private and set a low spending limit.</div>
+    </div>
+
+    <h2 class="sec" style="margin-top:22px">💾 Backup & restore</h2>
+    <div class="note" style="margin-top:0">Tap <b>Backup to Drive / OneDrive</b>, then pick <b>Google Drive</b> or <b>OneDrive</b> (or any app) in the menu that opens — your backup goes straight to the cloud. Do this whenever you add points.</div>
+    <button class="btn primary" style="width:100%;margin-bottom:12px" onclick="shareBackupFile()">☁️ Backup to Drive / OneDrive</button>
+    <button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="exportBackup()">💾 Save backup file (to Downloads)</button>
+    <button class="btn ghost" style="width:100%" onclick="document.getElementById('importFile').click()">📥 Restore backup</button>
+    <input type="file" id="importFile" accept=".json,application/json" onchange="importBackup(event)">
+    <p class="count" id="backupInfo" style="margin-bottom:16px"></p>
+    <div class="note" style="margin-top:0"><b>Fully automatic:</b> in the Drive or OneDrive app, turn on auto-sync for a folder and save your backup there — it will sync on its own. <br><br><b>Move the app</b> to another phone: send this HTML file and open it in a browser there. No internet needed.</div>
+  </section>
+</main>
+  </div>
+</div>
+
+<div id="printArea"></div>
+
+<div class="modal" id="modal">
+  <div class="modalbox">
+    <div class="modalmsg" id="modalMsg"></div>
+    <textarea class="modalinput" id="modalInput" style="display:none"></textarea>
+    <div class="modalbtns">
+      <button class="btn ghost" id="modalCancel">Cancel</button>
+      <button class="btn primary" id="modalOk">OK</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     OWNER SETUP (optional) — AI on your OWN host, auto for users
+     To make Smart follow-ups & Prose work automatically for everyone
+     on your own host (Tiiny/Netlify/GitHub) with NO setup for users,
+     paste your OpenAI (ChatGPT) API key between the quotes below.
+     Leave it empty on the Claude link (AI works there on its own).
+     ⚠️ Anyone who opens the hosted page could read this key, so use a
+     key with a low spending limit, or keep the link private.
+     ============================================================ */
+  var BUILTIN_AI_KEY = "";          // OpenAI (ChatGPT) key, e.g. "sk-....."
+  var BUILTIN_AI_MODEL = "gpt-4o";  // e.g. "gpt-4o" or "gpt-4.1"
+  var BUILTIN_ANTH_KEY = "";        // Anthropic (Claude) key, e.g. "sk-ant-....."
+  var BUILTIN_ANTH_MODEL = "claude-3-5-haiku-latest";
+  var BUILTIN_GEM_KEY = "";         // Google Gemini key (FREE tier), e.g. "AIza....."
+  var BUILTIN_GEM_MODEL = "gemini-1.5-flash";
+
+  var LS_ENTRIES="bio_entries_v1", LS_DRAFT="bio_draft_v1";
+  var entries=[], recognizing=false, recog=null, baseText="";
+  var commitTimer=null, IDLE_MS=4000, prevSnapshot=null;
+  var settings={pause:4000, lang:"ml-IN", fontSize:"large", theme:"warm", name:"My Life Story", guided:true, speakQ:"on", voice:"female", aikey:"", aimodel:"gpt-4o", anthkey:"", anthmodel:"claude-3-5-haiku-latest", gemkey:"", gemmodel:"gemini-1.5-flash"};
+
+  var CHAPTERS=["Childhood","School","College","Work","Marriage & Family","Children","Reflections","Later life","Other"];
+  var QUESTIONS=[
+    {ch:"Childhood", en:"Let's begin at the beginning — where and in what year were you born?", q:"തുടക്കത്തിൽ നിന്ന് തുടങ്ങാം — നിങ്ങൾ എവിടെ, ഏത് വർഷമാണ് ജനിച്ചത്?", hint:"വർഷം · സ്ഥലം · ഗ്രാമം/നഗരം"},
+    {ch:"Childhood", en:"What were your father and mother like, and what did they do?", q:"നിങ്ങളുടെ അച്ഛനും അമ്മയും എങ്ങനെയുള്ളവരായിരുന്നു? അവർ എന്ത് ചെയ്തിരുന്നു?", hint:"പേര് · സ്വഭാവം · ജോലി"},
+    {ch:"Childhood", en:"Can you describe the home and village of your childhood?", q:"ബാല്യകാലത്തെ വീടും നാടും ഒന്ന് വിവരിക്കാമോ?", hint:"വീട് · അയൽപക്കം · കളിസ്ഥലങ്ങൾ"},
+    {ch:"Childhood", en:"How many brothers and sisters, and a memory with them?", q:"സഹോദരങ്ങൾ എത്ര പേർ? അവരുമായുള്ള ഒരു ഓർമ?", hint:"എണ്ണം · പേരുകൾ · ഒന്നിച്ചുള്ള നിമിഷങ്ങൾ"},
+    {ch:"School", en:"What were your school days like, and which school?", q:"സ്കൂൾ കാലം എങ്ങനെയായിരുന്നു? ഏത് സ്കൂളിൽ പഠിച്ചു?", hint:"സ്കൂൾ · പ്രിയ വിഷയം · അധ്യാപകർ"},
+    {ch:"School", en:"Who were your close friends? Share a little story.", q:"അടുത്ത കൂട്ടുകാർ ആരൊക്കെയായിരുന്നു? ഒരു കൊച്ചു കഥ പറയാമോ?", hint:"പേരുകൾ · ഒന്നിച്ചുള്ള കുസൃതികൾ"},
+    {ch:"School", en:"An unforgettable moment from your student days?", q:"പഠനകാലത്തെ മറക്കാനാവാത്ത ഒരു സംഭവം?", hint:"സംഭവം · കാലം · നിങ്ങളുടെ തോന്നൽ"},
+    {ch:"College", en:"Tell about your college days — course, friends, hostel life.", q:"കോളേജ് കാലം എങ്ങനെയായിരുന്നു? കോഴ്സ്, കൂട്ടുകാർ, ഹോസ്റ്റൽ ജീവിതം?", hint:"കോളേജ് · കോഴ്സ് · കൂട്ടുകാർ · ഹോസ്റ്റൽ"},
+    {ch:"Marriage & Family", en:"Do you remember your first love — what was it like?", q:"നിങ്ങളുടെ ആദ്യ പ്രണയം ഓർമയുണ്ടോ? അതെങ്ങനെയായിരുന്നു?", hint:"ആര് · എപ്പോൾ · ആ തോന്നൽ"},
+    {ch:"Work", en:"Did you do any part-time work? Tell about it.", q:"വല്ല പാർട്ട്-ടൈം ജോലിയും ചെയ്തിരുന്നോ? അതിനെക്കുറിച്ച് പറയൂ.", hint:"ഏത് ജോലി · എപ്പോൾ · എന്തിന്"},
+    {ch:"Work", en:"What was your main full-time work, and how did you choose it?", q:"നിങ്ങളുടെ പ്രധാന (ഫുൾ-ടൈം) ജോലി എന്തായിരുന്നു? അത് എങ്ങനെ തിരഞ്ഞെടുത്തു?", hint:"ജോലി · സ്ഥാപനം · വർഷങ്ങൾ"},
+    {ch:"Work", en:"What do you remember about your first salary? How did you use it?", q:"ആദ്യത്തെ ശമ്പളത്തെക്കുറിച്ച് എന്താണ് ഓർമ? അത് എന്തിന് ഉപയോഗിച്ചു?", hint:"തുക · ആദ്യം എന്തിന് ചെലവാക്കി · തോന്നൽ"},
+    {ch:"Work", en:"An achievement at work you are most proud of?", q:"ജോലിയിൽ ഏറ്റവും അഭിമാനം തോന്നിയ ഒരു നേട്ടം?", hint:"എന്ത് ചെയ്തു · ആരൊക്കെ കൂടെയുണ്ടായിരുന്നു"},
+    {ch:"Marriage & Family", en:"How was your marriage, and how did you first meet your spouse?", q:"വിവാഹം എങ്ങനെയായിരുന്നു? ജീവിതപങ്കാളിയെ ആദ്യം എങ്ങനെ കണ്ടുമുട്ടി?", hint:"എങ്ങനെ കണ്ടുമുട്ടി · വർഷം · ചടങ്ങ്"},
+    {ch:"Marriage & Family", en:"Tell about your wife — her nature, and what you love about her.", q:"നിങ്ങളുടെ ഭാര്യയെക്കുറിച്ച് പറയൂ — അവരുടെ സ്വഭാവം, നിങ്ങൾക്ക് ഇഷ്ടമുള്ളത്.", hint:"പേര് · സ്വഭാവം · ഒന്നിച്ചുള്ള ജീവിതം"},
+    {ch:"Marriage & Family", en:"A happiest memory from your family life?", q:"കുടുംബജീവിതത്തിലെ ഏറ്റവും സന്തോഷകരമായ ഒരു ഓർമ?", hint:"സന്ദർഭം · ആരൊക്കെ · എവിടെ"},
+    {ch:"Children", en:"Do you remember the day your first child was born?", q:"ആദ്യത്തെ കുഞ്ഞ് ജനിച്ച ദിവസം ഓർമയുണ്ടോ? ആ നിമിഷം എങ്ങനെയായിരുന്നു?", hint:"ദിവസം · ആ തോന്നൽ · പേര്"},
+    {ch:"Children", en:"How many children, and can you tell about each one?", q:"നിങ്ങളുടെ മക്കൾ എത്ര പേർ? ഓരോരുത്തരെക്കുറിച്ചും പറയാമോ?", hint:"പേരുകൾ · അവർ ഇപ്പോൾ എന്ത് ചെയ്യുന്നു"},
+    {ch:"Children", en:"A sweet memory from your children's childhood?", q:"മക്കളുടെ ബാല്യകാലത്തെ ഒരു മധുര ഓർമ?", hint:"ഒരു സംഭവം · അവരുടെ കുസൃതികൾ"},
+    {ch:"Reflections", en:"What habits or daily routines have shaped your life?", q:"നിങ്ങളുടെ ജീവിതം രൂപപ്പെടുത്തിയ ശീലങ്ങൾ (habits) എന്തൊക്കെയാണ്?", hint:"ദിനചര്യ · നല്ല ശീലങ്ങൾ · അച്ചടക്കം"},
+    {ch:"Reflections", en:"In what way do you feel you are different from others?", q:"മറ്റുള്ളവരിൽ നിന്ന് നിങ്ങൾ വ്യത്യസ്തനാണെന്ന് തോന്നുന്നത് ഏത് കാര്യത്തിലാണ്?", hint:"സ്വഭാവം · കാഴ്ചപ്പാട് · കഴിവ്"},
+    {ch:"Reflections", en:"How do you like to mix with people and society?", q:"ആളുകളുമായും സമൂഹവുമായും നിങ്ങൾ എങ്ങനെ ഇടപഴകുന്നു?", hint:"കൂട്ടുകെട്ട് · സമൂഹത്തിലെ പങ്ക്"},
+    {ch:"Reflections", en:"Or are there times you prefer to be on your own? Why?", q:"അതോ ചിലപ്പോൾ ഒറ്റയ്ക്കിരിക്കാൻ ഇഷ്ടപ്പെടുന്നുവോ? എന്തുകൊണ്ട്?", hint:"ഏകാന്തത · കാരണം · തോന്നൽ"},
+    {ch:"Reflections", en:"Tell about a time you helped someone, or how you like to help.", q:"മറ്റുള്ളവരെ സഹായിച്ച ഒരു അനുഭവം, അല്ലെങ്കിൽ നിങ്ങൾ എങ്ങനെ സഹായിക്കാൻ ഇഷ്ടപ്പെടുന്നു?", hint:"ഒരു സംഭവം · ആരെ · എന്തുകൊണ്ട്"},
+    {ch:"Reflections", en:"What is your view about money in life?", q:"ജീവിതത്തിൽ പണത്തെക്കുറിച്ചുള്ള നിങ്ങളുടെ കാഴ്ചപ്പാട് എന്താണ്?", hint:"പണത്തിന്റെ സ്ഥാനം · സമ്പാദ്യം · ചെലവ്"},
+    {ch:"Later life", en:"What are you most proud of in your life, and why?", q:"ജീവിതത്തിൽ ഏറ്റവും അഭിമാനിക്കുന്ന കാര്യം എന്താണ്? എന്തുകൊണ്ട്?", hint:"എന്ത് · എന്തുകൊണ്ട്"},
+    {ch:"Later life", en:"The biggest lesson life has taught you?", q:"കടന്നുവന്ന വഴിയിൽ ജീവിതം പഠിപ്പിച്ച വലിയ പാഠം?", hint:"ഒരു പാഠം · അത് എങ്ങനെ പഠിച്ചു"},
+    {ch:"Later life", en:"A message you would give to the coming generations?", q:"വരുംതലമുറയ്ക്ക് നൽകാൻ നിങ്ങളുടെ ഒരു സന്ദേശം?", hint:"കുറച്ച് വാക്കുകൾ · നിങ്ങളുടെ ആഗ്രഹം"}
+  ];
+  var qi=0, freeChapter="Other", followup=null, pendingFollow=false, followupSeq=0, followDepth=0;
+  var FOLLOW_MAX=3;
+
+  var draftEl=document.getElementById('draft');
+  var statusEl=document.getElementById('status');
+  var micEl=document.getElementById('micBtn');
+  var synth=window.speechSynthesis||null;
+
+  /* ---------- storage ---------- */
+  function load(){
+    try{ entries=JSON.parse(localStorage.getItem(LS_ENTRIES))||[]; }catch(e){ entries=[]; }
+    try{ draftEl.value=localStorage.getItem(LS_DRAFT)||""; }catch(e){}
+    try{ qi=parseInt(localStorage.getItem("bio_qi")||"0",10)||0; }catch(e){}
+    try{ freeChapter=localStorage.getItem("bio_freechap")||"Other"; }catch(e){}
+    if(qi<0||qi>=QUESTIONS.length) qi=0;
+    updateCount();
+  }
+  function saveEntries(){ try{ localStorage.setItem(LS_ENTRIES,JSON.stringify(entries)); }catch(e){ toast("Could not save"); } }
+  function saveDraft(){ try{ localStorage.setItem(LS_DRAFT,draftEl.value); }catch(e){} }
+
+  /* ---------- settings ---------- */
+  function loadSettings(){ try{ var s=JSON.parse(localStorage.getItem("bio_settings_v1")); if(s&&typeof s==='object'){ for(var k in settings){ if(s[k]!=null) settings[k]=s[k]; } } }catch(e){} }
+  function saveSettings(){ try{ localStorage.setItem("bio_settings_v1",JSON.stringify(settings)); }catch(e){} }
+  function applySettings(){
+    IDLE_MS=parseInt(settings.pause,10)||4000;
+    if(recog){ try{ recog.lang=settings.lang; }catch(e){} }
+    document.body.className='fs-'+settings.fontSize+' theme-'+settings.theme;
+    var p=document.getElementById('setPause'); if(p) p.value=String(settings.pause);
+    var l=document.getElementById('setLang'); if(l) l.value=settings.lang;
+    var f=document.getElementById('setFont'); if(f) f.value=settings.fontSize;
+    var t=document.getElementById('setTheme'); if(t) t.value=settings.theme;
+    var n=document.getElementById('setName'); if(n && document.activeElement!==n) n.value=settings.name||"";
+    var sp=document.getElementById('setSpeak'); if(sp) sp.value=settings.speakQ||"on";
+    var vo=document.getElementById('setVoice'); if(vo) vo.value=settings.voice||"female";
+    var ak=document.getElementById('setAikey'); if(ak && document.activeElement!==ak) ak.value=settings.aikey||"";
+    var am=document.getElementById('setModel'); if(am && document.activeElement!==am) am.value=settings.aimodel||"gpt-4o";
+    var nk=document.getElementById('setAnthkey'); if(nk && document.activeElement!==nk) nk.value=settings.anthkey||"";
+    var nm=document.getElementById('setAnthModel'); if(nm && document.activeElement!==nm) nm.value=settings.anthmodel||"claude-3-5-haiku-latest";
+    var gk=document.getElementById('setGemkey'); if(gk && document.activeElement!==gk) gk.value=settings.gemkey||"";
+    var gm=document.getElementById('setGemModel'); if(gm && document.activeElement!==gm) gm.value=settings.gemmodel||"gemini-1.5-flash";
+  }
+  window.setSetting=function(key,val){
+    settings[key]=(key==='pause')?(parseInt(val,10)||4000):val;
+    saveSettings(); applySettings();
+    if(key==='aikey'||key==='aimodel'||key==='anthkey'||key==='anthmodel'||key==='gemkey'||key==='gemmodel') renderAiStatus();
+    if(key!=='name') toast("Saved ✓");
+  };
+
+  /* ---------- helpers ---------- */
+  function toast(m){ var t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(function(){t.classList.remove('show');},1900); }
+  var _modal=document.getElementById('modal'), _mMsg=document.getElementById('modalMsg'), _mIn=document.getElementById('modalInput'), _mOk=document.getElementById('modalOk'), _mCancel=document.getElementById('modalCancel'), _mRes=null;
+  function _closeModal(val){ _modal.classList.remove('show'); _mIn.style.display='none'; var r=_mRes; _mRes=null; if(r) r(val); }
+  _mOk.onclick=function(){ _closeModal(_mIn.style.display!=='none'?_mIn.value:true); };
+  _mCancel.onclick=function(){ _closeModal(_mIn.style.display!=='none'?null:false); };
+  _modal.addEventListener('click',function(e){ if(e.target===_modal) _closeModal(_mIn.style.display!=='none'?null:false); });
+  function uiConfirm(msg){ return new Promise(function(res){ _mRes=res; _mMsg.textContent=msg; _mIn.style.display='none'; _mOk.textContent='OK'; _modal.classList.add('show'); }); }
+  function uiPrompt(msg,val){ return new Promise(function(res){ _mRes=res; _mMsg.textContent=msg; _mIn.value=val||''; _mIn.style.display='block'; _mOk.textContent='Save'; _modal.classList.add('show'); setTimeout(function(){ try{_mIn.focus();}catch(e){} },60); }); }
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function fmtDate(ts){
+    var d=new Date(ts), days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], mon=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    var h=d.getHours(), ap=h<12?"AM":"PM", hh=((h%12)||12), mm=(d.getMinutes()<10?"0":"")+d.getMinutes();
+    return days[d.getDay()]+", "+d.getDate()+" "+mon[d.getMonth()]+" "+d.getFullYear()+" · "+hh+":"+mm+" "+ap;
+  }
+  function updateCount(){ document.getElementById('count').textContent=(draftEl.value.trim().length)+" characters"; }
+  function updateUndo(){ var on=prevSnapshot?'':'none'; var a=document.getElementById('undoWrap'); if(a) a.style.display=prevSnapshot?'inline':'none'; var b=document.getElementById('undoList'); if(b) b.style.display=prevSnapshot?'inline':'none'; }
+  function snapshot(){ prevSnapshot=JSON.stringify(entries); updateUndo(); }
+  window.undo=function(){ if(!prevSnapshot){ toast("Nothing to undo"); return; } entries=JSON.parse(prevSnapshot); prevSnapshot=null; saveEntries(); renderLive(); renderList(); renderConsol(); updateUndo(); toast("Undone ↶"); };
+
+  /* ---------- views ---------- */
+  window.showView=function(v){
+    ['write','list','consol','help','settings'].forEach(function(x){
+      document.getElementById('view-'+x).classList.toggle('active',x===v);
+      document.getElementById('tab-'+x).classList.toggle('active',x===v);
+    });
+    if(v==='write'){ renderLive(); applyGuidedUI(); }
+    if(v==='list') renderList();
+    if(v==='consol') renderConsol();
+    if(v==='settings'){ renderBackupInfo(); renderAiStatus(); }
+    window.scrollTo(0,0);
+  };
+
+  /* ---------- guided questions ---------- */
+  function currentChapter(){ if(settings.guided){ return followup?followup.ch:QUESTIONS[qi].ch; } return freeChapter||"Other"; }
+  function currentPrompt(){ if(settings.guided){ return followup?followup.q:QUESTIONS[qi].q; } return ""; }
+  function renderQ(){
+    if(followup){
+      document.getElementById('qchap').textContent="↪ Follow-up";
+      document.getElementById('qtexten').textContent=followup.en||"";
+      document.getElementById('qtext').textContent=followup.q;
+      document.getElementById('qhint').textContent="";
+      document.getElementById('qcount').textContent="deeper into "+(followup.ch||"");
+      return;
+    }
+    var q=QUESTIONS[qi]||QUESTIONS[0];
+    document.getElementById('qchap').textContent=q.ch;
+    document.getElementById('qtexten').textContent=q.en||"";
+    document.getElementById('qtext').textContent=q.q;
+    document.getElementById('qhint').textContent=q.hint?("💡 "+q.hint):"";
+    document.getElementById('qcount').textContent=pendingFollow?"↪ thinking of a follow-up…":(qi+1)+" / "+QUESTIONS.length;
+  }
+  function cancelFollow(){ followup=null; pendingFollow=false; followDepth=0; followupSeq++; }
+  // ---- AI backends: Claude (on claude.ai) or OpenAI/ChatGPT (your own key, for external hosting) ----
+  function effKey(){ return (settings.aikey||"").trim() || (BUILTIN_AI_KEY||"").trim(); }
+  function effModel(){ return (settings.aimodel||"").trim() || (BUILTIN_AI_MODEL||"gpt-4o").trim() || "gpt-4o"; }
+  function effAnthKey(){ return (settings.anthkey||"").trim() || (BUILTIN_ANTH_KEY||"").trim(); }
+  function effAnthModel(){ return (settings.anthmodel||"").trim() || (BUILTIN_ANTH_MODEL||"claude-3-5-haiku-latest").trim() || "claude-3-5-haiku-latest"; }
+  function effGemKey(){ return (settings.gemkey||"").trim() || (BUILTIN_GEM_KEY||"").trim(); }
+  function effGemModel(){ return (settings.gemmodel||"").trim() || (BUILTIN_GEM_MODEL||"gemini-1.5-flash").trim() || "gemini-1.5-flash"; }
+  async function geminiChat(prompt){
+    var key=effGemKey(); if(!key) return null;
+    var model=effGemModel();
+    var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(key),{
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+    });
+    if(!r.ok){ throw new Error((r.status===400||r.status===403)?"invalid Gemini key or model":("HTTP "+r.status)); }
+    var j=await r.json();
+    var c=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts[0]&&j.candidates[0].content.parts[0].text;
+    return c||"";
+  }
+  async function anthropicChat(prompt){
+    var key=effAnthKey(); if(!key) return null;
+    var r=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model:effAnthModel(), max_tokens:2048, messages:[{role:"user",content:prompt}]})
+    });
+    if(!r.ok){ throw new Error(r.status===401?"invalid Anthropic key":("HTTP "+r.status)); }
+    var j=await r.json();
+    return (j.content&&j.content[0]&&j.content[0].text)||"";
+  }
+  async function openaiChat(prompt){
+    var key=effKey(); if(!key) return null;
+    var model=effModel();
+    var r=await fetch("https://api.openai.com/v1/chat/completions",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+      body:JSON.stringify({model:model, messages:[{role:"user",content:prompt}], temperature:0.7})
+    });
+    if(!r.ok){ throw new Error(r.status===401?"invalid API key":("HTTP "+r.status)); }
+    var j=await r.json();
+    return (j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||"";
+  }
+  // Free AI (no key, no payment) via Pollinations — used on your own host
+  function _looksLikeError(t){ return !t || /<\/?html|Pollinations|limit reached|can.?t be used|didn.?t pass/i.test(t); }
+  async function pollinationsChat(prompt){
+    // POST (OpenAI-compatible) first — only accept real JSON answers
+    try{
+      var r=await fetch("https://text.pollinations.ai/openai",{
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({messages:[{role:"user",content:prompt}], model:"openai"})
+      });
+      if(r.ok && (r.headers.get("content-type")||"").indexOf("application/json")>=0){
+        var j=await r.json(); var c=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content);
+        if(c && !_looksLikeError(c)) return c;
+      }
+    }catch(e){}
+    // GET fallback — reject the free-limit / filter HTML pages
+    var r2=await fetch("https://text.pollinations.ai/"+encodeURIComponent(prompt));
+    var t=await r2.text();
+    if(!r2.ok || _looksLikeError(t)) throw new Error("free AI busy (rate-limited)");
+    return t;
+  }
+  async function aiText(prompt, tier){
+    // 1) Claude (free, on the Claude link)
+    if(window.claude && typeof window.claude.use==='function'){
+      try{ var s=await window.claude.use("sample"); if(s){ var res=await s(prompt,{modelTier:tier||"default"}); if(res&&res.text) return res.text; } }catch(e){}
+    }
+    // 2) Google Gemini key — FREE tier, works on your own host
+    if(effGemKey()){ try{ var g=await geminiChat(prompt); if(g) return g; }catch(e){} }
+    // 3) Anthropic (Claude) key — your account, works on your own host (paid)
+    if(effAnthKey()){ try{ var a=await anthropicChat(prompt); if(a) return a; }catch(e){} }
+    // 4) OpenAI key (paid, optional)
+    if(effKey()){ try{ var t=await openaiChat(prompt); if(t) return t; }catch(e){} }
+    // 5) Pollinations (free, no key) — default on any host, rate-limited
+    try{ var p=await pollinationsChat(prompt); if(p) return p; }catch(e){}
+    return null;
+  }
+  function aiAvailable(){ return true; } // Claude, a key, or the free service
+  window.exportApp=async function(){
+    if(!(effGemKey()||effAnthKey()||effKey())){ toast("Add a key first (Gemini is free)"); return; }
+    var html;
+    try{ var r=await fetch(location.href); html=await r.text(); }catch(e){ html="<!DOCTYPE html>\n"+document.documentElement.outerHTML; }
+    function inj(name,val){ if(val){ var re=new RegExp("var "+name+' = "[^"]*";'); if(re.test(html)){ html=html.replace(re, function(){ return 'var '+name+' = "'+String(val).replace(/"/g,'')+'";'; }); } } }
+    inj("BUILTIN_GEM_KEY",(settings.gemkey||"").trim());
+    inj("BUILTIN_GEM_MODEL",(settings.gemmodel||"").trim());
+    inj("BUILTIN_ANTH_KEY",(settings.anthkey||"").trim());
+    inj("BUILTIN_ANTH_MODEL",(settings.anthmodel||"").trim());
+    inj("BUILTIN_AI_KEY",(settings.aikey||"").trim());
+    inj("BUILTIN_AI_MODEL",(settings.aimodel||"").trim());
+    await downloadFile("melife-ready.html", html, "text/html");
+    toast("Downloaded melife-ready.html — host this file ✓");
+  };
+  window.testAI=async function(){
+    var el=document.getElementById('aiTestResult'); if(el){ el.style.display='block'; el.textContent="Testing… please wait."; }
+    var prompt="Reply in one short line in Malayalam to confirm you are working.";
+    try{
+      var out=null, via="";
+      if(effGemKey()){ via="Google Gemini (free)"; out=await geminiChat(prompt); }
+      else if(effAnthKey()){ via="Anthropic (Claude)"; out=await anthropicChat(prompt); }
+      else if(effKey()){ via="OpenAI (ChatGPT)"; out=await openaiChat(prompt); }
+      else { via="free service / Claude"; out=await aiText(prompt,"default"); }
+      if(el) el.textContent = (out&&out.trim()) ? ("✓ Working via "+via+":  "+out.trim().slice(0,140)) : ("No reply from "+via+".");
+    }catch(e){ if(el) el.textContent="✗ Failed: "+((e&&e.message)||"error")+". Check the key (Gemini keys start with AIza) and the model name."; }
+  };
+  function renderAiStatus(){
+    var st=document.getElementById('aiStatus'), box=document.getElementById('aiKeyBox'); if(!st) return;
+    var onClaude = window.claude && typeof window.claude.use==='function';
+    var hasBuiltin = ((BUILTIN_GEM_KEY||"")+(BUILTIN_ANTH_KEY||"")+(BUILTIN_AI_KEY||"")).trim();
+    if(onClaude){ st.innerHTML="✓ <b>AI connected automatically</b> on this Claude page. <i>To use AI on your own host too, add a free Google Gemini key below.</i>"; }
+    else if(effGemKey()){ st.innerHTML="✓ <b>AI connected</b> with your Google Gemini key (free tier)."; }
+    else if(effAnthKey()){ st.innerHTML="✓ <b>AI connected</b> with your Anthropic (Claude) key."; }
+    else if(effKey()){ st.innerHTML="✓ <b>AI connected</b> with your OpenAI key."; }
+    else { st.innerHTML="Using a free AI service (no key; limited, ~1 reply / 45s). For reliable free AI, add a Google Gemini key below."; }
+    // Show the key fields unless the owner baked a key into the file (then end-users don't see them)
+    if(box) box.style.display = hasBuiltin ? 'none' : 'block';
+  }
+
+  async function requestFollowup(askedQ, answerText, chapter, depth){
+    followDepth=depth||1;
+    var mySeq=++followupSeq;
+    var p="You are a warm interviewer helping an elderly person recall and record their life story in Malayalam. "+
+      "They were asked: \""+(askedQ||"")+"\" and answered: \""+answerText+"\". "+
+      "Ask ONE short, warm, SPECIFIC follow-up question that jogs their memory for more vivid detail. "+
+      "Pick a concrete thing they mentioned (a person, a place, a year or an event) and gently ask for a specific detail — a name, the year or their age at the time, where exactly it happened, who else was there, what they saw / heard / felt, or what happened next. "+
+      "Do NOT ask a yes/no question and do NOT repeat what they already said. Keep it to one sentence. "+
+      "Return ONLY JSON {\"ml\":\"question in Malayalam\",\"en\":\"same question in English\"} with no other text.";
+    var out;
+    try{ out=await aiText(p,"default"); }catch(e){ out=null; }
+    if(mySeq!==followupSeq) return;
+    if(out==null){ pendingFollow=false; followDepth=0; renderQ(); speakQuestion(); return; }
+    var obj=null;
+    try{ obj=JSON.parse((out||"").trim()); }catch(e){ var m=(out||"").match(/\{[\s\S]*\}/); if(m){ try{ obj=JSON.parse(m[0]); }catch(_){} } }
+    pendingFollow=false;
+    if(obj && obj.ml && draftEl.value.trim()===""){ followup={ch:chapter||"Other", q:obj.ml, en:obj.en||""}; }
+    else followDepth=0;
+    renderQ(); speakQuestion();
+  }
+  function applyGuidedUI(){
+    document.getElementById('qcard').style.display=settings.guided?'block':'none';
+    document.getElementById('freebar').style.display=settings.guided?'none':'block';
+    var fc=document.getElementById('freeChapter'); if(fc) fc.value=freeChapter;
+    if(settings.guided) renderQ();
+  }
+  window.toggleGuided=function(){ cancelFollow(); settings.guided=!settings.guided; saveSettings(); applyGuidedUI(); };
+  window.prevQ=function(){ cancelFollow(); if(qi>0){ qi--; try{localStorage.setItem("bio_qi",String(qi));}catch(e){} } renderQ(); speakQuestion(); };
+  window.nextQ=function(){ cancelFollow(); if(qi<QUESTIONS.length-1){ qi++; try{localStorage.setItem("bio_qi",String(qi));}catch(e){} } renderQ(); speakQuestion(); };
+  window.setFreeChapter=function(v){ freeChapter=v; try{localStorage.setItem("bio_freechap",v);}catch(e){} };
+
+  /* ---------- point detection / commit ---------- */
+  function isPoint(t){ t=(t||"").trim(); if(t.length<2) return false; try{ return /[\p{L}\p{N}]/u.test(t); }catch(e){ return /[a-zA-Z0-9\u0D00-\u0D7F]/.test(t); } }
+  function scheduleCommit(){ clearTimeout(commitTimer); commitTimer=setTimeout(commitNow, IDLE_MS); }
+  function commitNow(){
+    clearTimeout(commitTimer);
+    var txt=draftEl.value.trim();
+    if(!isPoint(txt)) return;
+    var wasFollow=followup, qobj=QUESTIONS[qi];
+    snapshot();
+    var now=Date.now();
+    entries.push({id:now+"_"+Math.random().toString(36).slice(2,7), text:txt, chapter:currentChapter(), prompt:currentPrompt(), created:now, updated:now});
+    saveEntries();
+    draftEl.value=""; baseText=""; updateCount(); saveDraft();
+    renderLive(true);
+    toast("Saved ✓ (Point "+entries.length+")");
+    if(settings.guided){
+      if(wasFollow){
+        // answered an AI follow-up → dig a little deeper, up to FOLLOW_MAX
+        if(followDepth < FOLLOW_MAX){
+          followup=null; pendingFollow=true; renderQ();
+          requestFollowup(wasFollow.q, txt, wasFollow.ch, followDepth+1);
+          statusEl.textContent="Saved. Going a little deeper…";
+        } else {
+          followup=null; pendingFollow=false; followDepth=0;
+          renderQ(); speakQuestion(); statusEl.textContent="Saved. Next question is ready";
+        }
+      } else {
+        // answered a standard question → advance, then ask a memory-jogging follow-up
+        if(qi<QUESTIONS.length-1){ qi++; try{localStorage.setItem("bio_qi",String(qi));}catch(e){} }
+        pendingFollow=true; renderQ();
+        requestFollowup(qobj?qobj.q:"", txt, qobj?qobj.ch:"Other", 1);
+        statusEl.textContent="Saved. A follow-up is coming…";
+      }
+    } else statusEl.textContent=(recognizing?"🔴 ":"")+"Saved. Say the next part";
+  }
+  window.commitManual=function(){ commitNow(); };
+  window.clearStory=async function(){
+    if(!entries.length){ toast("Nothing to clear"); return; }
+    if(!await uiConfirm("Clear ALL answers from your story?\n\nYou can press ↶ Undo right after if it was a mistake.")) return;
+    snapshot(); entries=[]; saveEntries();
+    renderLive(); renderList(); renderConsol();
+    toast("Story cleared (↶ Undo)");
+  };
+
+  /* ---------- speech recognition ---------- */
+  function initRecog(){
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return null;
+    var r=new SR(); r.lang=settings.lang||"ml-IN"; r.continuous=true; r.interimResults=true;
+    r.onresult=function(ev){
+      var fin="", interim="";
+      for(var i=ev.resultIndex;i<ev.results.length;i++){ var tr=ev.results[i][0].transcript; if(ev.results[i].isFinal) fin+=tr; else interim+=tr; }
+      if(fin){ baseText=(baseText?baseText+" ":"")+fin.trim(); }
+      draftEl.value=(baseText+(interim?(baseText?" ":"")+interim:"")).trim();
+      updateCount(); saveDraft(); scheduleCommit();
+    };
+    r.onerror=function(ev){
+      if(ev.error==="no-speech"){ statusEl.textContent="Didn't hear anything — keep speaking"; return; }
+      if(ev.error==="not-allowed"||ev.error==="service-not-allowed"){ statusEl.innerHTML="⚠️ Mic blocked. <b>Use the keyboard's 🎤</b>, or open in Chrome."; }
+      else if(ev.error==="network"){ statusEl.textContent="Voice recognition needs internet"; }
+      else statusEl.textContent="Error: "+ev.error;
+      stopRec();
+    };
+    r.onend=function(){ if(recognizing){ try{r.start();}catch(e){} } };
+    return r;
+  }
+  window.toggleRec=function(){ recognizing?stopRec():startRec(); };
+  window.micFromMenu=function(){ if(!document.getElementById('view-write').classList.contains('active')) showView('write'); toggleRec(); };
+  function startRec(){
+    if(!recog) recog=initRecog();
+    if(!recog){ statusEl.innerHTML="Direct voice isn't available here. <b>Use the keyboard's 🎤.</b>"; return; }
+    if(synth){ try{ synth.cancel(); }catch(e){} }
+    baseText=draftEl.value.trim();
+    try{ recog.start(); }catch(e){}
+    recognizing=true; micEl.classList.add('rec'); micEl.textContent="⏹️ Stop";
+    statusEl.textContent="🔴 Listening... answer, then pause";
+  }
+  function stopRec(){
+    recognizing=false; if(recog){ try{recog.stop();}catch(e){} }
+    micEl.classList.remove('rec'); micEl.textContent="🎙️ Mic";
+    if(isPoint(draftEl.value)){ commitNow(); } else statusEl.textContent="Stopped. Tap the box or mic to continue";
+  }
+
+  draftEl.addEventListener('input',function(){ baseText=draftEl.value.trim(); updateCount(); saveDraft(); scheduleCommit(); });
+  draftEl.addEventListener('keydown',function(ev){ if(ev.key==="Enter" && !ev.shiftKey){ ev.preventDefault(); commitNow(); } });
+  window.clearDraft=function(){ clearTimeout(commitTimer); draftEl.value=""; baseText=""; updateCount(); saveDraft(); statusEl.textContent=(recognizing?"🔴 Listening...":"Answer by voice (mic) or by typing in the box"); };
+
+  /* ---------- listen (TTS) ---------- */
+  if(synth){ try{ synth.onvoiceschanged=function(){ synth.getVoices(); }; synth.getVoices(); }catch(e){} }
+  function baseOf(l){ return (l||"ml-IN").split('-')[0].toLowerCase(); }
+  function pickVoiceBase(base){
+    if(!synth) return null;
+    var vs=synth.getVoices()||[];
+    var pool=vs.filter(function(v){ return v.lang && v.lang.toLowerCase().indexOf(base)===0; });
+    if(!pool.length) return null;
+    var want=settings.voice||"female";
+    if(want!=='auto'){
+      var fem=/female|woman|samantha|victoria|veena|lekha|tessa|fiona|karen|moira|zira|susan|priya|aditi|raveena|neerja|google.*female/i;
+      var mal=/\bmale\b|\bman\b|daniel|alex|rishi|david|mark|hemant|ravi|google.*male/i;
+      var match=pool.find(function(v){ var n=(v.name||''), g=((v.gender||'')+'').toLowerCase();
+        if(want==='female') return g==='female'||fem.test(n);
+        return g==='male'||mal.test(n);
+      });
+      if(match) return match;
+    }
+    return pool[0];
+  }
+  function _speakRaw(text, voice){
+    if(!text||!text.trim()) return;
+    try{ synth.cancel(); }catch(e){}
+    var u=new SpeechSynthesisUtterance(text);
+    if(voice){ u.voice=voice; u.lang=voice.lang; } else { u.lang=settings.lang||"en-US"; }
+    u.rate=0.72; u.pitch=(settings.voice==='male')?0.8:(settings.voice==='female'?1.08:0.95); u.volume=0.85;
+    u.onerror=function(ev){ var er=(ev&&ev.error)||""; if(er && er!=="interrupted" && er!=="canceled") toast("Couldn't play voice here — try opening the app in Chrome"); };
+    setTimeout(function(){ try{ synth.resume(); synth.speak(u); }catch(e){} }, 70);
+  }
+  // Read a question: prefer a Malayalam voice; if none, read the English version with an English voice
+  function sayQ(ml, en){
+    if(!synth){ toast("Voice not supported in this browser"); return; }
+    var v=pickVoiceBase(baseOf(settings.lang));
+    if(v){ _speakRaw(ml, v); return; }
+    var ev=pickVoiceBase("en");
+    if(ev && en){ _speakRaw(en, ev); toast("No Malayalam voice yet — reading in English"); return; }
+    _speakRaw(ml, ev||null);
+  }
+  // Read Malayalam content (points / story)
+  function sayText(text){
+    if(!synth){ toast("Voice not supported in this browser"); return; }
+    if(!text||!text.trim()){ toast("Nothing to read"); return; }
+    var v=pickVoiceBase(baseOf(settings.lang));
+    if(v){ _speakRaw(text, v); return; }
+    toast("No Malayalam voice installed — add one in phone Settings → Text-to-speech");
+    _speakRaw(text, pickVoiceBase("en")||null);
+  }
+  window.stopSpeak=function(){ if(synth){ try{ synth.cancel(); }catch(e){} } };
+  function curQ(){ return followup?{q:followup.q,en:followup.en}:(QUESTIONS[qi]||QUESTIONS[0]); }
+  function speakQuestion(){ if((settings.speakQ||"on")==="off" || !synth || recognizing) return; var q=curQ(); sayQ(q.q, q.en); }
+  window.replayQuestion=function(){ if(!synth){ toast("Voice not supported in this browser"); return; } var q=curQ(); sayQ(q.q, q.en); toast("Reading the question…"); };
+  window.listenConsol=function(){ sayText(plainText()); };
+  window.listenProse=function(){ sayText(proseText); };
+  window.listenPoint=function(id){ var e=entries.find(function(x){return x.id===id;}); if(e){ sayText(e.text); } };
+
+  /* ---------- grouping ---------- */
+  function grouped(){
+    var map={}; entries.forEach(function(e){ var c=e.chapter||"Other"; (map[c]=map[c]||[]).push(e); });
+    var order=CHAPTERS.slice(); Object.keys(map).forEach(function(c){ if(order.indexOf(c)===-1) order.push(c); });
+    var res=[]; order.forEach(function(c){ if(map[c]&&map[c].length) res.push({chapter:c, items:map[c]}); }); return res;
+  }
+  function plainText(){ var g=grouped(); if(!g.length) return ""; return g.map(function(s){ return s.chapter+"\n"+s.items.map(function(e,i){return (i+1)+". "+e.text.trim();}).join("\n"); }).join("\n\n"); }
+
+  /* ---------- live points ---------- */
+  function renderLive(flashLast){
+    var box=document.getElementById('livePoints'); if(!box) return;
+    if(!entries.length){ box.innerHTML=''; renderBackupReminder(); return; }
+    var story=entries.map(function(e){ return e.text.trim(); }).join("  ");
+    var html='<div style="display:flex;justify-content:space-between;align-items:center;margin:18px 0 8px">'+
+      '<h2 class="sec" style="margin:0">Your story so far ('+entries.length+')</h2>'+
+      '<button class="btn ghost small" onclick="clearStory()">🗑️ Clear</button></div>';
+    html+='<div class="storybox'+(flashLast?' flash':'')+'" id="storyBox">'+esc(story)+'</div>';
+    box.innerHTML=html; renderBackupReminder();
+    var sb=document.getElementById('storyBox'); if(sb) sb.scrollTop=sb.scrollHeight;
+  }
+
+  /* ---------- points list ---------- */
+  function renderList(){
+    var box=document.getElementById('entries'); if(!box) return;
+    if(!entries.length){ box.innerHTML='<div class="empty">No points yet.<br>Go to the “Write” tab and answer a question.</div>'; return; }
+    var sb=document.getElementById('searchBox'); var q=sb?sb.value.trim().toLowerCase():"";
+    box.innerHTML=""; var shown=0;
+    entries.forEach(function(en,idx){
+      if(q && en.text.toLowerCase().indexOf(q)===-1) return; shown++;
+      var d=document.createElement('div'); d.className='entry';
+      var qp=en.prompt?('<div class="qp">❓ '+esc(en.prompt)+'</div>'):'';
+      d.innerHTML=
+        '<div class="meta"><span class="num">Point '+(idx+1)+'</span>'+
+        '<span class="chip">'+esc(en.chapter||"Other")+'</span>'+
+        '<span class="date">'+fmtDate(en.created)+'</span></div>'+
+        qp+
+        '<div class="text"><span class="ptnum">'+(idx+1)+'. </span>'+esc(en.text)+'</div>'+
+        '<div class="acts">'+
+          '<button class="play" onclick="listenPoint(\''+en.id+'\')">🔊 Listen</button>'+
+          (idx>0?'<button onclick="joinUp('+idx+')">⤒ Join up</button>':'')+
+          '<button onclick="moveEntry('+idx+',-1)">⬆️</button>'+
+          '<button onclick="moveEntry('+idx+',1)">⬇️</button>'+
+          '<button onclick="editEntry(\''+en.id+'\')">✏️ Edit</button>'+
+          '<button class="del" onclick="delEntry(\''+en.id+'\')">🗑️</button>'+
+        '</div>';
+      box.appendChild(d);
+    });
+    if(!shown){ box.innerHTML='<div class="empty">No points match your search.</div>'; }
+  }
+  window.moveEntry=function(i,dir){ var j=i+dir; if(j<0||j>=entries.length) return; snapshot(); var t=entries[i]; entries[i]=entries[j]; entries[j]=t; saveEntries(); renderList(); };
+  window.joinUp=function(i){ if(i<=0||i>=entries.length) return; snapshot(); entries[i-1].text=(entries[i-1].text.trim()+" "+entries[i].text.trim()).trim(); entries[i-1].updated=Date.now(); entries.splice(i,1); saveEntries(); renderList(); toast("Joined ✓"); };
+  window.editEntry=async function(id){ var en=entries.find(function(e){return e.id===id;}); if(!en) return; var v=await uiPrompt("Edit this answer:",en.text); if(v!==null){ snapshot(); en.text=v.trim(); en.updated=Date.now(); saveEntries(); renderList(); renderLive(); toast("Edited ✓"); } };
+  window.delEntry=async function(id){ if(!await uiConfirm("Remove this point?")) return; snapshot(); entries=entries.filter(function(e){return e.id!==id;}); saveEntries(); renderList(); renderLive(); toast("Removed (↶ Undo)"); };
+
+  /* ---------- Full view ---------- */
+  var proseText="", proseBusy=false, consolMode="points";
+  try{ proseText=localStorage.getItem("bio_prose_v1")||""; }catch(e){}
+  function renderConsol(){
+    var el=document.getElementById('consol'); if(!el) return;
+    if(!entries.length){ el.textContent="Nothing saved yet."; return; }
+    el.innerHTML=""; grouped().forEach(function(s){
+      var h=document.createElement('div'); h.className='chapterhead'; h.textContent=s.chapter; el.appendChild(h);
+      s.items.forEach(function(e,i){ var p=document.createElement('div'); p.textContent=(i+1)+". "+e.text.trim(); p.style.marginBottom="6px"; el.appendChild(p); });
+    });
+    if(consolMode==='prose' && proseText) document.getElementById('prose').textContent=proseText;
+  }
+  function doCopy(t){ if(!t){ toast("Nothing here"); return; } if(navigator.clipboard){ navigator.clipboard.writeText(t).then(function(){toast("Copied ✓");},function(){fallbackCopy(t);}); } else fallbackCopy(t); }
+  function fallbackCopy(t){ var ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); toast("Copied ✓");}catch(e){toast("Could not copy");} document.body.removeChild(ta); }
+  window.copyConsol=function(){ doCopy(plainText()); };
+  window.copyProse=function(){ doCopy(proseText); };
+
+  window.setConsolMode=function(m){
+    consolMode=m; var isP=(m==='prose');
+    document.getElementById('pointsBlock').style.display=isP?'none':'block';
+    document.getElementById('proseBlock').style.display=isP?'block':'none';
+    document.getElementById('modePoints').className='btn small '+(isP?'ghost':'primary');
+    document.getElementById('modeProse').className='btn small '+(isP?'primary':'ghost');
+    if(isP){ if(proseText) document.getElementById('prose').textContent=proseText; else makeProse(false); }
+  };
+  window.makeProse=async function(force){
+    if(proseBusy) return;
+    if(!entries.length){ document.getElementById('prose').textContent="No points yet — add some first."; return; }
+    if(!force && proseText){ document.getElementById('prose').textContent=proseText; return; }
+    var proseEl=document.getElementById('prose'), sample=null;
+    if(window.claude && typeof window.claude.use==='function'){ try{ sample=await window.claude.use("sample"); }catch(e){} }
+    proseBusy=true; proseEl.textContent="Writing the biography... ✍️";
+    var body=grouped().map(function(s){ return "["+s.chapter+"]\n"+s.items.map(function(e){return "- "+e.text.trim();}).join("\n"); }).join("\n\n");
+    var prompt="You are a skilled Malayalam biographer. Below are a person's life-story notes in Malayalam, grouped under chapter headings in [brackets]. "+
+      "Rewrite them into a polished, professional autobiography in the FIRST PERSON, in literary Malayalam. "+
+      "Keep the chapters: write each chapter heading on its own line, then flowing paragraphs under it. Join related notes smoothly; do NOT invent facts not in the notes. "+
+      "Output only the biography in Malayalam, with blank lines between paragraphs. No English, no preamble.\n\n"+body;
+    try{
+      var out="";
+      if(sample){ var res=await sample(prompt,{ modelTier:"complex", onText:function(o){ proseEl.textContent=o.text||"Writing... ✍️"; } }); out=(res&&res.text)?res.text:proseEl.textContent; }
+      else if(effGemKey()){ out=await geminiChat(prompt); proseEl.textContent=out; }
+      else if(effAnthKey()){ out=await anthropicChat(prompt); proseEl.textContent=out; }
+      else if(effKey()){ out=await openaiChat(prompt); proseEl.textContent=out; }
+      else { out=await pollinationsChat(prompt); proseEl.textContent=out; }
+      if(!out||!out.trim()) throw new Error("empty");
+      proseText=(out||"").trim(); proseEl.textContent=proseText; try{ localStorage.setItem("bio_prose_v1",proseText); }catch(e){} toast("Prose ready ✓");
+    }catch(err){ proseEl.textContent="Could not rewrite ("+((err&&err.message)||"error")+"). Check your internet / API key and tap ↻ Rewrite."; }
+    proseBusy=false;
+  };
+
+  /* ---------- PDF ---------- */
+  window.exportPDF=function(){
+    if(!entries.length){ toast("Nothing to export"); return; }
+    var pa=document.getElementById('printArea');
+    var title=esc(settings.name||"My Life Story");
+    var html='<h1>'+title+'</h1><div class="sub">A life story · '+esc(fmtDate(Date.now()).split(' · ')[0])+'</div>';
+    if(consolMode==='prose' && proseText && proseText.trim()){
+      proseText.split(/\n\s*\n/).forEach(function(p){ if(p.trim()) html+='<p>'+esc(p.trim())+'</p>'; });
+    } else {
+      grouped().forEach(function(s){ html+='<h2>'+esc(s.chapter)+'</h2>'; s.items.forEach(function(e){ html+='<p>'+esc(e.text.trim())+'</p>'; }); });
+    }
+    pa.innerHTML=html;
+    setTimeout(function(){ try{ window.print(); }catch(e){ toast("Printing not available here — open in Chrome"); } }, 60);
+  };
+
+  /* ---------- backup ---------- */
+  function backupJSON(){ return JSON.stringify({app:"melife",version:2,exported:Date.now(),name:settings.name,entries:entries},null,2); }
+  function backupName(){ return "Melife-backup-"+new Date().toISOString().slice(0,10)+".json"; }
+  function markBackup(){ try{ localStorage.setItem('bio_backup_count',String(entries.length)); localStorage.setItem('bio_backup_time',String(Date.now())); }catch(e){} renderBackupReminder(); renderBackupInfo(); }
+  function renderBackupInfo(){ var el=document.getElementById('backupInfo'); if(!el) return; var info=entries.length+" points stored on this phone"; try{ var t=parseInt(localStorage.getItem('bio_backup_time')||'0',10); if(t) info+=" · last backup "+fmtDate(t); }catch(e){} el.textContent=info; }
+  function renderBackupReminder(){ var el=document.getElementById('backupReminder'); if(!el) return; var last=0; try{ last=parseInt(localStorage.getItem('bio_backup_count')||'0',10)||0; }catch(e){} var pend=entries.length-last; if(entries.length&&pend>0){ el.style.display='block'; el.innerHTML='☁️ '+pend+' point'+(pend>1?'s':'')+' not backed up yet.<button class="btn primary small" onclick="shareBackupFile()">Backup to Drive / OneDrive</button>'; } else el.style.display='none'; }
+  async function downloadFile(name,content,type){
+    if(window.claude && typeof window.claude.use==='function'){ try{ var dl=await window.claude.use("downloads"); if(dl){ await dl.save({filename:name, data:content}); return; } }catch(e){} }
+    var blob=new Blob([content],{type:type+";charset=utf-8"}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},500);
+  }
+  window.shareBackupFile=async function(){
+    if(!entries.length){ toast("Nothing to back up"); return; }
+    var data=backupJSON(), fname=backupName();
+    try{ var file=new File([data],fname,{type:"application/json"}); if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:"Melife backup"}); markBackup(); toast("Shared ✓ — choose Drive / OneDrive"); return; } }
+    catch(e){ if(e&&e.name==='AbortError') return; }
+    downloadFile(fname,data,"application/json"); markBackup(); toast("Saved to Downloads — move it to Drive/OneDrive");
+  };
+  window.exportBackup=function(){ if(!entries.length){ toast("Nothing to back up"); return; } downloadFile(backupName(),backupJSON(),"application/json"); markBackup(); toast("Backup saved ✓"); };
+  window.importBackup=function(ev){
+    var f=ev.target.files[0]; if(!f) return; var rd=new FileReader();
+    rd.onload=async function(){
+      try{
+        var data=JSON.parse(rd.result); var incoming=Array.isArray(data)?data:data.entries; if(!Array.isArray(incoming)) throw 0;
+        var mode= entries.length ? ((await uiConfirm("Add to the "+entries.length+" existing points?\n\nOK = Add   /   Cancel = Replace")) ? "merge":"replace") : "replace";
+        var cleaned=incoming.filter(function(e){return e&&e.text;}).map(function(e){ return {id:e.id||Date.now()+"_"+Math.random().toString(36).slice(2,7), text:String(e.text), chapter:e.chapter||"Other", prompt:e.prompt||"", created:e.created||Date.now(), updated:e.updated||Date.now()}; });
+        snapshot();
+        if(mode==="merge"){ var have={}; entries.forEach(function(e){have[e.id]=1;}); cleaned.forEach(function(e){ if(!have[e.id]) entries.push(e); }); entries.sort(function(a,b){return a.created-b.created;}); }
+        else entries=cleaned;
+        saveEntries(); toast("Restored ✓ ("+entries.length+" points)"); markBackup(); renderLive(); renderList();
+      }catch(e){ toast("Invalid file"); }
+      ev.target.value="";
+    };
+    rd.readAsText(f);
+  };
+
+  /* ---------- boot ---------- */
+  loadSettings(); load(); applySettings(); applyGuidedUI(); renderLive(); updateUndo();
+  setTimeout(function(){ if(settings.guided) speakQuestion(); }, 400);
+  var inIframe=false; try{ inIframe=(window.top!==window.self); }catch(e){ inIframe=true; }
+  if(inIframe){ document.getElementById('iframeTip').style.display='block'; }
+  window.addEventListener('beforeunload',function(){ clearTimeout(commitTimer); saveDraft(); });
+})();
+</script>
+</body>
+</html>
