@@ -799,11 +799,22 @@
   window.clearDraft=function(){ clearTimeout(commitTimer); draftEl.value=""; baseText=""; updateCount(); saveDraft(); statusEl.textContent=(recognizing?"🔴 Listening...":"Answer by voice (mic) or by typing in the box"); };
 
   /* ---------- listen (TTS) ---------- */
-  if(synth){ try{ synth.onvoiceschanged=function(){ synth.getVoices(); }; synth.getVoices(); }catch(e){} }
+  var _voiceList=[];
+  function refreshVoices(){ try{ _voiceList=synth.getVoices()||[]; }catch(e){ _voiceList=[]; } }
+  if(synth){ try{ synth.onvoiceschanged=refreshVoices; refreshVoices(); }catch(e){} }
+  function voicesReady(cb){
+    if(!synth){ cb([]); return; }
+    refreshVoices();
+    if(_voiceList.length){ cb(_voiceList); return; }
+    var done=false;
+    function fire(){ if(done) return; done=true; refreshVoices(); cb(_voiceList); }
+    try{ synth.onvoiceschanged=function(){ refreshVoices(); fire(); }; }catch(e){}
+    setTimeout(fire, 1200);
+  }
   function baseOf(l){ return (l||"ml-IN").split('-')[0].toLowerCase(); }
   function pickVoiceBase(base){
     if(!synth) return null;
-    var vs=synth.getVoices()||[];
+    var vs=_voiceList.length?_voiceList:(synth.getVoices()||[]);
     var pool=vs.filter(function(v){ return v.lang && v.lang.toLowerCase().indexOf(base)===0; });
     if(!pool.length) return null;
     var want=settings.voice||"female";
@@ -822,28 +833,33 @@
     if(!text||!text.trim()) return;
     try{ synth.cancel(); }catch(e){}
     var u=new SpeechSynthesisUtterance(text);
-    if(voice){ u.voice=voice; u.lang=voice.lang; } else { u.lang=settings.lang||"en-US"; }
+    if(voice){ u.voice=voice; u.lang=voice.lang; } else { u.lang="en-US"; }
     u.rate=0.72; u.pitch=(settings.voice==='male')?0.8:(settings.voice==='female'?1.08:0.95); u.volume=0.85;
-    u.onerror=function(ev){ var er=(ev&&ev.error)||""; if(er && er!=="interrupted" && er!=="canceled") toast("Couldn't play voice here — try opening the app in Chrome"); };
-    setTimeout(function(){ try{ synth.resume(); synth.speak(u); }catch(e){} }, 70);
+    u.onerror=function(ev){ var er=(ev&&ev.error)||""; if(er && er!=="interrupted" && er!=="canceled" && er!=="not-allowed") toast("Tap 🔊 again. For Malayalam, add a voice in phone Settings → Text-to-speech."); };
+    setTimeout(function(){ try{ synth.resume(); synth.speak(u); }catch(e){} }, 90);
   }
-  // Read a question: prefer a Malayalam voice; if none, read the English version with an English voice
+  // Read a question: prefer the chosen language's voice; else read the English version with any voice
   function sayQ(ml, en){
     if(!synth){ toast("Voice not supported in this browser"); return; }
-    var v=pickVoiceBase(baseOf(settings.lang));
-    if(v){ _speakRaw(ml, v); return; }
-    var ev=pickVoiceBase("en");
-    if(ev && en){ _speakRaw(en, ev); toast("No Malayalam voice yet — reading in English"); return; }
-    _speakRaw(ml, ev||null);
+    voicesReady(function(vs){
+      var v=pickVoiceBase(baseOf(settings.lang));
+      if(v){ _speakRaw(ml, v); return; }
+      var ev=pickVoiceBase("en") || (vs.length?vs[0]:null);
+      if(ev){ _speakRaw(en||ml, ev); if(baseOf(settings.lang)!=="en") toast("No Malayalam voice yet — reading in English"); return; }
+      _speakRaw(en||ml, null);
+    });
   }
   // Read Malayalam content (points / story)
   function sayText(text){
     if(!synth){ toast("Voice not supported in this browser"); return; }
     if(!text||!text.trim()){ toast("Nothing to read"); return; }
-    var v=pickVoiceBase(baseOf(settings.lang));
-    if(v){ _speakRaw(text, v); return; }
-    toast("No Malayalam voice installed — add one in phone Settings → Text-to-speech");
-    _speakRaw(text, pickVoiceBase("en")||null);
+    voicesReady(function(vs){
+      var v=pickVoiceBase(baseOf(settings.lang));
+      if(v){ _speakRaw(text, v); return; }
+      var ev=pickVoiceBase("en") || (vs.length?vs[0]:null);
+      if(ev){ toast("No Malayalam voice installed — add one in phone Settings → Text-to-speech"); _speakRaw(text, ev); }
+      else _speakRaw(text, null);
+    });
   }
   window.stopSpeak=function(){ if(synth){ try{ synth.cancel(); }catch(e){} } };
   function curQ(){ return followup?{q:followup.q,en:followup.en}:(QUESTIONS[qi]||QUESTIONS[0]); }
