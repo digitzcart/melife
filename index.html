@@ -692,12 +692,14 @@
   async function requestFollowup(askedQ, answerText, chapter, depth){
     followDepth=depth||1;
     var mySeq=++followupSeq;
-    var p="You are a warm interviewer helping an elderly person recall and record their life story in Malayalam. "+
-      "They were asked: \""+(askedQ||"")+"\" and answered: \""+answerText+"\". "+
-      "Ask ONE short, warm, SPECIFIC follow-up question that jogs their memory for more vivid detail. "+
-      "Pick a concrete thing they mentioned (a person, a place, a year or an event) and gently ask for a specific detail — a name, the year or their age at the time, where exactly it happened, who else was there, what they saw / heard / felt, or what happened next. "+
-      "Do NOT ask a yes/no question and do NOT repeat what they already said. Keep it to one sentence. "+
-      "Return ONLY JSON {\"ml\":\"question in Malayalam\",\"en\":\"same question in English\"} with no other text.";
+    var p="You are a warm, respectful interviewer helping an elderly person record their life story. "+
+      "They were asked: \""+(askedQ||"")+"\" and they answered: \""+answerText+"\". "+
+      "Ask ONE short, warm follow-up question that gently helps them remember a little more — a name, a year or their age, a place, who was there, or what they felt. "+
+      "STRICT RULES: Use ONLY things they actually mentioned in their answer. Do NOT invent or assume any place, year, festival, event or person they did not say. "+
+      "Do not ask a yes/no question, and do not repeat what they already said. Keep it to ONE simple, clear sentence of about 12 words. "+
+      "Step 1: write the question in natural English (field 'en'). "+
+      "Step 2: translate it into clean, correct, natural Malayalam the way a native speaker would actually say it to an elder (field 'ml') — simple and clear, NOT a stiff word-by-word translation, with correct grammar and word order. "+
+      "Return ONLY JSON: {\"en\":\"question in English\",\"ml\":\"question in natural Malayalam\"} and nothing else.";
     var out;
     try{ out=await aiText(p,"default"); }catch(e){ out=null; }
     if(mySeq!==followupSeq) return;
