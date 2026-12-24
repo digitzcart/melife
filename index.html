@@ -744,8 +744,7 @@
     if(effAnthKey()){ try{ var a=await anthropicChat(prompt); if(a) return a; }catch(e){} }
     // 4) OpenAI key (paid, optional)
     if(effKey()){ try{ var t=await openaiChat(prompt); if(t) return t; }catch(e){} }
-    // 5) Pollinations (free, no key) — default on any host, rate-limited
-    try{ var p=await pollinationsChat(prompt); if(p) return p; }catch(e){}
+    // No free keyless fallback: it gives poor/English output. Better to fail cleanly so Malayalam fallbacks are used.
     return null;
   }
   function aiAvailable(){ return true; } // Claude, a key, or the free service
@@ -1096,12 +1095,14 @@
   async function sendTalk(text){
     if(talkBusy) return;
     var myIdx=talkHistory.push({role:'me', text:text})-1;
-    talkHistory.push({role:'ai', text:"…"}); renderTalk();
+    var aiIdx=talkHistory.push({role:'ai', text:"…"})-1; renderTalk();
     talkBusy=true;
-    var obj=await companionTurn();
-    talkHistory.pop();
-    talkHistory.push({role:'ai', text:obj.reply}); renderTalk();
-    try{ sayText(obj.reply, companionGender); }catch(e){}
+    var obj=null;
+    try{ obj=await companionTurn(); }catch(e){ obj=null; }
+    if(!obj) obj={reply:"", memory:"", chapter:"Other"};
+    var reply=(obj.reply&&obj.reply.trim())?obj.reply.trim():"ക്ഷമിക്കണം, ഇപ്പോൾ മറുപടി പറയാൻ കഴിഞ്ഞില്ല. ഒന്നുകൂടി പറയാമോ? (internet ഉണ്ടോ എന്ന് നോക്കൂ.)";
+    talkHistory[aiIdx].text=reply; renderTalk();
+    try{ sayText(reply, companionGender); }catch(e){}
     if(obj.memory){
       var now=Date.now(), eid=now+"_"+Math.random().toString(36).slice(2,7);
       entries.push({id:eid, text:obj.memory, chapter:validChapter(obj.chapter), prompt:"(from a chat)", created:now, updated:now});
@@ -1134,7 +1135,8 @@
     var mM=out.match(/MESSAGE:\s*([\s\S]*?)(?:\n\s*MEMORY:|$)/i); if(mM) msg=mM[1].trim();
     var mE=out.match(/MEMORY:\s*([\s\S]*?)(?:\n\s*CHAPTER:|$)/i); if(mE) mem=mE[1].trim();
     var mC=out.match(/CHAPTER:\s*([^\n]*)/i); if(mC) ch=mC[1].trim();
-    if(!msg) msg=out.replace(/MEMORY:[\s\S]*$/i,"").replace(/^MESSAGE:\s*/i,"").trim();
+    if(!msg){ msg=out.replace(/MEMORY:[\s\S]*$/i,"").replace(/CHAPTER:[\s\S]*$/i,"").replace(/^MESSAGE:\s*/i,"").trim(); }
+    if(!msg){ msg="ശരി, താങ്കൾ പറഞ്ഞത് ഞാൻ കേട്ടു. 🙂 ഇനി എന്തെങ്കിലും പറയൂ."; }
     if(/^(none|ഇല്ല|-|)$/i.test(mem)) mem="";
     return {reply:respectful(msg), memory:respectful(mem), chapter:ch};
   }
@@ -1355,7 +1357,7 @@
       else if(effGemKey()){ out=(await geminiChat(prompt))||""; }
       else if(effAnthKey()){ out=(await anthropicChat(prompt))||""; }
       else if(effKey()){ out=(await openaiChat(prompt))||""; }
-      else { try{ out=(await pollinationsChat(prompt))||""; }catch(e){ out=""; } }
+      else { out=""; }  /* no key → use the clean offline basic version below, not a poor free service */
       if(out && out.trim()) aiok=true;
     }catch(err){ aiok=false; }
     if(aiok){
