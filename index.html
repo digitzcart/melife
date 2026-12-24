@@ -1050,6 +1050,15 @@
     if(!t) return t;
     return t.replace(/നിന്നെ/g,"താങ്കളെ").replace(/നിന്റെ/g,"താങ്കളുടെ").replace(/നിനക്ക്/g,"താങ്കൾക്ക്").replace(/നിന്നോട്/g,"താങ്കളോട്").replace(/നിന്നിൽ/g,"താങ്കളിൽ").replace(/(^|[\s,.;:!?"'(])നീ(?=[\s,.;:!?"')])/g,"$1താങ്കൾ");
   }
+  function mlRatio(t){ if(!t) return 0; var m=(t.match(/[\u0D00-\u0D7F]/g)||[]).length; var l=(t.match(/[A-Za-z]/g)||[]).length; return m/(m+l+0.0001); }
+  async function toMalayalam(t){
+    if(!t || mlRatio(t)>=0.5) return t;   // already Malayalam enough
+    try{
+      var out=await aiText("Translate the following into natural, warm, respectful spoken Malayalam. Address the person as 'താങ്കൾ', never the informal 'നീ'. Output ONLY the Malayalam translation and nothing else:\n\n"+t, "default");
+      if(out && mlRatio(out)>=0.4) return out.trim();
+    }catch(e){}
+    return t;
+  }
   function renderTalk(){
     var el=document.getElementById('talkLog'); if(!el) return;
     var h='', lastAi=-1;
@@ -1138,6 +1147,8 @@
     if(!msg){ msg=out.replace(/MEMORY:[\s\S]*$/i,"").replace(/CHAPTER:[\s\S]*$/i,"").replace(/^MESSAGE:\s*/i,"").trim(); }
     if(!msg){ msg="ശരി, താങ്കൾ പറഞ്ഞത് ഞാൻ കേട്ടു. 🙂 ഇനി എന്തെങ്കിലും പറയൂ."; }
     if(/^(none|ഇല്ല|-|)$/i.test(mem)) mem="";
+    msg=await toMalayalam(msg);           // force Malayalam if the model slipped into another language
+    if(mem) mem=await toMalayalam(mem);
     return {reply:respectful(msg), memory:respectful(mem), chapter:ch};
   }
   function initTalkRec(){
