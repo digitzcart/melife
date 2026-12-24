@@ -802,6 +802,16 @@
       var msg=(e&&e.message)||"error";
       if(/fetch/i.test(msg) && (window.claude || window.top!==window.self)){
         if(el) el.textContent="⚠ Testing doesn't work inside the Claude preview (outside connections are blocked here). Open the live site (https://digitzcart.github.io/melife/) and test there.";
+      } else if(/404/.test(msg) && effGemKey()){
+        try{
+          var models=await listGeminiModels(effGemKey());
+          if(models.length){
+            var best=bestGeminiModel(models); setSetting('gemmodel',best);
+            var out2=""; try{ out2=await geminiChat("Reply in one short line in Malayalam."); }catch(ee){}
+            if(out2&&out2.trim()) { if(el) el.textContent="✓ Working now! (model: "+effGemModel()+")  "+out2.trim().slice(0,120); }
+            else { if(el) el.textContent="Your key's available models: "+models.slice(0,12).join(", ")+". Please send me this list."; }
+          } else { if(el) el.textContent="Key connected but returned NO usable models. The 'Generative Language API' may not be enabled for this key, or the key is restricted. Try a fresh key at aistudio.google.com/apikey."; }
+        }catch(e2){ if(el) el.textContent="Could not list models: "+((e2&&e2.message)||"error")+". The key may be API-restricted, or the Generative Language API is not enabled. Try a fresh key at aistudio.google.com/apikey."; }
       } else {
         if(el) el.textContent="✗ Failed: "+msg+". Check the key (Gemini keys start with AIza or AQ.) and the model name (e.g. gemini-2.5-flash).";
       }
