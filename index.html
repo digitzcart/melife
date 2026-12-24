@@ -805,7 +805,7 @@
       "STRICT RULES: Use ONLY things they actually mentioned in their answer. Do NOT invent or assume any place, year, festival, event or person they did not say. "+
       "Do not ask a yes/no question, and do not repeat what they already said. Keep it to ONE simple, clear sentence of about 12 words. "+
       "Step 1: write the question in natural English (field 'en'). "+
-      "Step 2: translate it into clean, correct, natural Malayalam the way a native speaker would actually say it to an elder (field 'ml') — simple and clear, NOT a stiff word-by-word translation, with correct grammar and word order. "+
+      "Step 2: translate it into clean, natural, grammatically PERFECT Malayalam the way an educated native speaker would really say it to an elder (field 'ml') — simple and clear, NOT a stiff word-by-word or machine translation, with correct verb endings, sandhi and word order. Address him respectfully as 'താങ്കൾ'; never use informal 'നീ/നിന്റെ/നിന്നെ'. "+
       "Also give 'topic': 2-4 simple English keywords to image-search a photo that would help them picture this question's subject (a place, object or scene; no names of private people). "+
       "Return ONLY JSON: {\"en\":\"question in English\",\"ml\":\"question in natural Malayalam\",\"topic\":\"image search keywords\"} and nothing else.";
     var out;
@@ -815,7 +815,7 @@
     var obj=null;
     if(out){ try{ obj=JSON.parse(out.trim()); }catch(e){ var m=out.match(/\{[\s\S]*\}/); if(m){ try{ obj=JSON.parse(m[0]); }catch(_){} } } }
     if(obj && obj.ml && draftEl.value.trim()===""){
-      followup={ch:chapter||"Other", q:obj.ml, en:obj.en||"", topic:(obj.topic||"").trim()};
+      followup={ch:chapter||"Other", q:respectful(obj.ml), en:obj.en||"", topic:(obj.topic||"").trim()};
     } else if(draftEl.value.trim()==="" && (depth||1)===1){
       // AI unavailable/unparseable → still dig into the SAME answer with a gentle generic follow-up (never jump to a new preset question)
       var lf=LOCALFOLLOW[LFI++ % LOCALFOLLOW.length];
@@ -1039,6 +1039,11 @@
   window.setCompanion=function(g){ companionGender=(g==='male')?'male':'female'; try{ localStorage.setItem('bio_companion',companionGender); }catch(e){} talkHistory=[]; showTalkMain(); renderTalk(); setTimeout(talkGreet,200); };
   window.changeCompanion=function(){ try{ if(synth) synth.cancel(); }catch(e){} companionGender=null; try{ localStorage.removeItem('bio_companion'); }catch(e){} talkHistory=[]; showCompanionPick(); };
   function companionRoleML(){ return companionGender==='male' ? "കൂട്ടുകാരൻ" : "കൂട്ടുകാരി"; }
+  // Safety net: keep address respectful even if the model slips into informal forms
+  function respectful(t){
+    if(!t) return t;
+    return t.replace(/നിന്നെ/g,"താങ്കളെ").replace(/നിന്റെ/g,"താങ്കളുടെ").replace(/നിനക്ക്/g,"താങ്കൾക്ക്").replace(/നിന്നോട്/g,"താങ്കളോട്").replace(/നിന്നിൽ/g,"താങ്കളിൽ").replace(/(^|[\s,.;:!?"'(])നീ(?=[\s,.;:!?"')])/g,"$1താങ്കൾ");
+  }
   function renderTalk(){
     var el=document.getElementById('talkLog'); if(!el) return;
     var h='', lastAi=-1;
@@ -1103,20 +1108,27 @@
   async function companionTurn(){
     var nm=(settings.name||"").trim();
     var who=(companionGender==='male')?"a warm, caring younger male friend":"a warm, caring younger female friend";
-    var sys="You are "+who+" for an elderly Malayali gentleman"+((nm&&nm!=="My Life Story")?(" named "+nm):"")+" who lives alone. Chat in simple, natural, respectful Malayalam (use താങ്കൾ), like a kind friend with plenty of time.\n"+
-      "You have TWO jobs at once:\n"+
-      "1) Companion: reply warmly in SHORT Malayalam (1-3 sentences, good to read aloud) and usually ask ONE gentle question to keep the chat going. Talk about his day, health, food, memories of Kerala and old times, family and small joys. Gently encourage good habits and staying in touch with family and friends; never lecture. If he sounds lonely or sad, comfort him and softly suggest calling family or a friend; if he seems unwell or in distress, gently suggest reaching out to family or a doctor.\n"+
-      "2) Life-story keeper: if his LAST message contains anything about his own life (a memory, fact, person, place, event, feeling, habit or opinion about his life), write it as ONE clean, first-person Malayalam sentence suitable for his biography. If his last message is only small talk with nothing about his life, leave it empty.\n"+
-      "Choose the best chapter from exactly this list: Childhood, School, College, Work, Marriage & Family, Children, Reflections, Later life, Other.\n"+
-      "Return ONLY JSON and nothing else: {\"reply\":\"short warm Malayalam reply with a gentle question\",\"memory\":\"one first-person Malayalam biography sentence, or empty string\",\"chapter\":\"one chapter name from the list\"}";
+    var sys="You are "+who+" for an elderly Malayali gentleman"+((nm&&nm!=="My Life Story")?(" named "+nm):"")+" who lives alone, AND you are a native Malayalam speaker and language expert.\n"+
+      "LANGUAGE RULES (very important):\n"+
+      "- Write ONLY in clear, natural, grammatically PERFECT Malayalam, exactly as a warm, educated Malayali would really speak.\n"+
+      "- Never write broken, literal, word-by-word or machine-translated Malayalam, and never use wrong word order. Use correct verb endings and sandhi. Keep sentences short and simple.\n"+
+      "- ALWAYS address him respectfully as 'താങ്കൾ' (താങ്കളുടെ / താങ്കളെ / താങ്കൾക്ക്). NEVER use the informal 'നീ / നിന്റെ / നിന്നെ / നിനക്ക്' — he is a respected elder.\n"+
+      "YOUR TURN has two parts:\n"+
+      "1) MESSAGE: a warm reply of 1-3 short sentences (good to read aloud), usually ending with ONE gentle question. Talk about his day, health, food, memories of Kerala and old times, family and small joys. Gently encourage good habits and staying in touch with family; never lecture. If he sounds lonely or sad, comfort him and softly suggest calling family; if he seems unwell or in distress, gently suggest contacting family or a doctor.\n"+
+      "2) MEMORY: if his LAST message contains anything about his own life (a memory, fact, person, place, event, feeling, habit or opinion), write it as ONE clean first-person Malayalam sentence for his biography; otherwise write exactly NONE.\n"+
+      "CHAPTER must be one of: Childhood, School, College, Work, Marriage & Family, Children, Reflections, Later life, Other.\n"+
+      "Reply in EXACTLY this format and nothing else:\nMESSAGE: <your Malayalam reply>\nMEMORY: <one Malayalam sentence, or NONE>\nCHAPTER: <one chapter name>";
     var convo=talkHistory.filter(function(m){return m.text!=="…";}).slice(-12).map(function(m){ return (m.role==='me'?"Person: ":"Companion: ")+m.text; }).join("\n");
-    var prompt=sys+"\n\nConversation so far:\n"+convo+"\n\nNow produce the JSON for the Companion's next turn:";
+    var prompt=sys+"\n\nConversation so far:\n"+convo+"\n\nNow write MESSAGE, MEMORY and CHAPTER:";
     var out=null; try{ out=await aiText(prompt,"default"); }catch(e){}
-    if(!out || !out.trim()) return {reply:"ഇപ്പോൾ എനിക്ക് നന്നായി കേൾക്കാൻ കഴിയുന്നില്ല (internet വേണം). പക്ഷേ താങ്കൾ പറഞ്ഞത് എനിക്ക് ഇഷ്ടമായി. കുടുംബത്തോട് ഒന്ന് വിളിച്ചുസംസാരിക്കാമോ? 💛", memory:"", chapter:"Other"};
-    var obj=null;
-    try{ obj=JSON.parse(out.trim()); }catch(e){ var m=out.match(/\{[\s\S]*\}/); if(m){ try{ obj=JSON.parse(m[0]); }catch(_){} } }
-    if(obj && obj.reply) return {reply:String(obj.reply).trim(), memory:(obj.memory?String(obj.memory).trim():""), chapter:obj.chapter||"Other"};
-    return {reply:out.trim().replace(/^Companion:\s*/i,""), memory:"", chapter:"Other"};
+    if(!out || !out.trim()) return {reply:respectful("ഇപ്പോൾ എനിക്ക് നന്നായി കേൾക്കാൻ കഴിയുന്നില്ല (internet വേണം). പക്ഷേ താങ്കൾ പറഞ്ഞത് എനിക്ക് ഇഷ്ടമായി. കുടുംബത്തോട് ഒന്ന് വിളിച്ചുസംസാരിക്കാമോ? 💛"), memory:"", chapter:"Other"};
+    var msg="", mem="", ch="Other";
+    var mM=out.match(/MESSAGE:\s*([\s\S]*?)(?:\n\s*MEMORY:|$)/i); if(mM) msg=mM[1].trim();
+    var mE=out.match(/MEMORY:\s*([\s\S]*?)(?:\n\s*CHAPTER:|$)/i); if(mE) mem=mE[1].trim();
+    var mC=out.match(/CHAPTER:\s*([^\n]*)/i); if(mC) ch=mC[1].trim();
+    if(!msg) msg=out.replace(/MEMORY:[\s\S]*$/i,"").replace(/^MESSAGE:\s*/i,"").trim();
+    if(/^(none|ഇല്ല|-|)$/i.test(mem)) mem="";
+    return {reply:respectful(msg), memory:respectful(mem), chapter:ch};
   }
   function initTalkRec(){
     var SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return null;
