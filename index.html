@@ -332,13 +332,26 @@
   <!-- TALK / COMPANION -->
   <section id="view-talk" class="view">
     <h2 class="sec">💬 ഒരു കൂട്ട് · Someone to chat with</h2>
-    <div class="talklog" id="talkLog"></div>
-    <button class="talkmic" id="talkMicBtn" onclick="toggleTalkRec()">🎤 സംസാരിക്കൂ · Speak</button>
-    <div class="talkrow">
-      <input id="talkInput" type="text" placeholder="ഇവിടെ ടൈപ്പ് ചെയ്യാം…" onkeydown="if(event.key==='Enter')sendTalkFromInput()">
-      <button class="btn primary small" onclick="sendTalkFromInput()">Send</button>
+    <div id="companionPick" style="display:none">
+      <div class="qcard" style="text-align:center">
+        <div style="font-size:1.18rem; font-weight:800; color:var(--accent); margin-bottom:3px">കൂട്ടുകാരൻ വേണോ, കൂട്ടുകാരി വേണോ?</div>
+        <div class="note" style="margin:0 0 14px">Would you like a male or female companion?</div>
+        <div style="display:flex; gap:11px">
+          <button class="btn primary" style="flex:1; padding:16px" onclick="setCompanion('male')">👨<br>കൂട്ടുകാരൻ<br><small>Male</small></button>
+          <button class="btn primary" style="flex:1; padding:16px" onclick="setCompanion('female')">👩<br>കൂട്ടുകാരി<br><small>Female</small></button>
+        </div>
+      </div>
     </div>
-    <div class="note" style="margin-top:10px">സംസാരിക്കുമ്പോൾ താങ്കൾ പറയുന്ന ജീവിത ഓർമകൾ <b>തനിയെ കഥയിലേക്ക് (📚 Point) ചേർക്കും</b>. ഇത് ഒരു AI കൂട്ടുകാരനാണ്, internet വേണം. യഥാർഥ കുടുംബത്തോടും കൂട്ടുകാരോടും സംസാരിക്കുന്നതാണ് ഏറ്റവും നല്ലത് — ഇടയ്ക്ക് അവരെ വിളിക്കൂ. 💛</div>
+    <div id="talkMain" style="display:none">
+      <div class="talklog" id="talkLog"></div>
+      <button class="talkmic" id="talkMicBtn" onclick="toggleTalkRec()">🎤 സംസാരിക്കൂ · Speak</button>
+      <div class="talkrow">
+        <input id="talkInput" type="text" placeholder="ഇവിടെ ടൈപ്പ് ചെയ്യാം…" onkeydown="if(event.key==='Enter')sendTalkFromInput()">
+        <button class="btn primary small" onclick="sendTalkFromInput()">Send</button>
+      </div>
+      <div style="text-align:center; margin-top:9px"><button class="btn ghost small" onclick="changeCompanion()">🔄 Change companion · കൂട്ടുകാരനെ മാറ്റുക</button></div>
+      <div class="note" style="margin-top:10px">സംസാരിക്കുമ്പോൾ താങ്കൾ പറയുന്ന ജീവിത ഓർമകൾ <b>തനിയെ കഥയിലേക്ക് (📚 Point) ചേർക്കും</b>. ഇത് ഒരു AI കൂട്ടുകാരനാണ്, internet വേണം. യഥാർഥ കുടുംബത്തോടും കൂട്ടുകാരോടും സംസാരിക്കുന്നതാണ് ഏറ്റവും നല്ലത് — ഇടയ്ക്ക് അവരെ വിളിക്കൂ. 💛</div>
+    </div>
   </section>
 
   <!-- HELP -->
@@ -627,7 +640,7 @@
       var tb=document.getElementById('tab-'+x); if(tb) tb.classList.toggle('active',x===v);
     });
     if(v==='write'){ renderLive(); applyGuidedUI(); showWelcome(); renderMem(); }
-    if(v==='talk'){ renderTalk(); setTimeout(talkGreet,250); }
+    if(v==='talk'){ if(!companionGender){ showCompanionPick(); } else { showTalkMain(); renderTalk(); setTimeout(talkGreet,250); } }
     if(v==='list') renderList();
     if(v==='consol') renderConsol();
     if(v==='settings'){ renderBackupInfo(); renderAiStatus(); }
@@ -1017,7 +1030,13 @@
     return r;
   }
   /* ---------- Companion / Talk ---------- */
-  var talkHistory=[], talkRec=null, talkRecOn=false, talkBusy=false;
+  var talkHistory=[], talkRec=null, talkRecOn=false, talkBusy=false, companionGender=null;
+  function loadCompanion(){ try{ companionGender=localStorage.getItem('bio_companion')||null; }catch(e){ companionGender=null; } }
+  function showCompanionPick(){ var p=document.getElementById('companionPick'), m=document.getElementById('talkMain'); if(p)p.style.display='block'; if(m)m.style.display='none'; }
+  function showTalkMain(){ var p=document.getElementById('companionPick'), m=document.getElementById('talkMain'); if(p)p.style.display='none'; if(m)m.style.display='block'; }
+  window.setCompanion=function(g){ companionGender=(g==='male')?'male':'female'; try{ localStorage.setItem('bio_companion',companionGender); }catch(e){} talkHistory=[]; showTalkMain(); renderTalk(); setTimeout(talkGreet,200); };
+  window.changeCompanion=function(){ try{ if(synth) synth.cancel(); }catch(e){} companionGender=null; try{ localStorage.removeItem('bio_companion'); }catch(e){} talkHistory=[]; showCompanionPick(); };
+  function companionRoleML(){ return companionGender==='male' ? "കൂട്ടുകാരൻ" : "കൂട്ടുകാരി"; }
   function renderTalk(){
     var el=document.getElementById('talkLog'); if(!el) return;
     var h='';
@@ -1031,8 +1050,8 @@
   function talkGreet(){
     if(talkHistory.length){ renderTalk(); return; }
     var nm=(settings.name||"").trim(); var hi=(nm&&nm!=="My Life Story")?(nm+", "):"";
-    talkHistory.push({role:'ai', text:"നമസ്കാരം "+hi+"സുഖമാണോ? ഞാൻ താങ്കളുടെ കൂട്ടുകാരനാണ്. ഇന്ന് എങ്ങനെയുണ്ട്? എന്തെങ്കിലും പറയൂ."});
-    renderTalk(); try{ sayText(talkHistory[talkHistory.length-1].text); }catch(e){}
+    talkHistory.push({role:'ai', text:"നമസ്കാരം "+hi+"സുഖമാണോ? ഞാൻ താങ്കളുടെ "+companionRoleML()+" ആണ്. ഇന്ന് എങ്ങനെയുണ്ട്? എന്തെങ്കിലും പറയൂ."});
+    renderTalk(); try{ sayText(talkHistory[talkHistory.length-1].text, companionGender); }catch(e){}
   }
   window.sendTalkFromInput=function(){ var i=document.getElementById('talkInput'); var t=(i.value||"").trim(); if(!t) return; i.value=""; sendTalk(t); };
   async function sendTalk(text){
@@ -1043,7 +1062,7 @@
     var obj=await companionTurn();
     talkHistory.pop();
     talkHistory.push({role:'ai', text:obj.reply}); renderTalk();
-    try{ sayText(obj.reply); }catch(e){}
+    try{ sayText(obj.reply, companionGender); }catch(e){}
     if(obj.memory){
       var now=Date.now();
       entries.push({id:now+"_"+Math.random().toString(36).slice(2,7), text:obj.memory, chapter:validChapter(obj.chapter), prompt:"(from a chat)", created:now, updated:now});
@@ -1055,7 +1074,8 @@
   }
   async function companionTurn(){
     var nm=(settings.name||"").trim();
-    var sys="You are a warm, caring companion for an elderly Malayali gentleman"+((nm&&nm!=="My Life Story")?(" named "+nm):"")+" who lives alone. Chat in simple, natural, respectful Malayalam (use താങ്കൾ), like a kind younger friend with plenty of time.\n"+
+    var who=(companionGender==='male')?"a warm, caring younger male friend":"a warm, caring younger female friend";
+    var sys="You are "+who+" for an elderly Malayali gentleman"+((nm&&nm!=="My Life Story")?(" named "+nm):"")+" who lives alone. Chat in simple, natural, respectful Malayalam (use താങ്കൾ), like a kind friend with plenty of time.\n"+
       "You have TWO jobs at once:\n"+
       "1) Companion: reply warmly in SHORT Malayalam (1-3 sentences, good to read aloud) and usually ask ONE gentle question to keep the chat going. Talk about his day, health, food, memories of Kerala and old times, family and small joys. Gently encourage good habits and staying in touch with family and friends; never lecture. If he sounds lonely or sad, comfort him and softly suggest calling family or a friend; if he seems unwell or in distress, gently suggest reaching out to family or a doctor.\n"+
       "2) Life-story keeper: if his LAST message contains anything about his own life (a memory, fact, person, place, event, feeling, habit or opinion about his life), write it as ONE clean, first-person Malayalam sentence suitable for his biography. If his last message is only small talk with nothing about his life, leave it empty.\n"+
@@ -1121,12 +1141,12 @@
     setTimeout(fire, 1200);
   }
   function baseOf(l){ return (l||"ml-IN").split('-')[0].toLowerCase(); }
-  function pickVoiceBase(base){
+  function pickVoiceBase(base, pref){
     if(!synth) return null;
     var vs=_voiceList.length?_voiceList:(synth.getVoices()||[]);
     var pool=vs.filter(function(v){ return v.lang && v.lang.toLowerCase().indexOf(base)===0; });
     if(!pool.length) return null;
-    var want=settings.voice||"female";
+    var want=pref||settings.voice||"female";
     if(want!=='auto'){
       var fem=/female|woman|samantha|victoria|veena|lekha|tessa|fiona|karen|moira|zira|susan|priya|aditi|raveena|neerja|google.*female/i;
       var mal=/\bmale\b|\bman\b|daniel|alex|rishi|david|mark|hemant|ravi|google.*male/i;
@@ -1170,13 +1190,13 @@
   var _acki=0, pendingLead=null;
   function ackLead(){ return ACK[_acki++ % ACK.length]; }
   // Read Malayalam content (points / story)
-  function sayText(text){
+  function sayText(text, genderPref){
     if(!synth){ toast("Voice not supported in this browser"); return; }
     if(!text||!text.trim()){ toast("Nothing to read"); return; }
     voicesReady(function(vs){
-      var v=pickVoiceBase(baseOf(settings.lang));
+      var v=pickVoiceBase(baseOf(settings.lang), genderPref);
       if(v){ _speakRaw(text, v); return; }
-      var ev=pickVoiceBase("en") || (vs.length?vs[0]:null);
+      var ev=pickVoiceBase("en", genderPref) || (vs.length?vs[0]:null);
       if(ev){ toast("No Malayalam voice installed — add one in phone Settings → Text-to-speech"); _speakRaw(text, ev); }
       else _speakRaw(text, null);
     });
@@ -1373,7 +1393,7 @@
   })();
 
   /* ---------- boot ---------- */
-  loadSettings(); load(); applySettings(); applyGuidedUI(); renderLive(); updateUndo(); loadUserPhotos(); renderMem();
+  loadSettings(); load(); applySettings(); applyGuidedUI(); renderLive(); updateUndo(); loadUserPhotos(); loadCompanion(); renderMem();
   showWelcome();
   window.enterApp=function(){
     var c=document.getElementById('ackBox'); if(c && !c.checked){ try{toast("Please tick the box to continue");}catch(e){} return; }
