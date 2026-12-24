@@ -1404,11 +1404,11 @@
     if(window.claude && typeof window.claude.use==='function'){ try{ sample=await window.claude.use("sample"); }catch(e){} }
     proseBusy=true; proseEl.textContent="Writing the biography... ✍️";
     var body=grouped().map(function(s){ return "["+s.chapter+"]\n"+s.items.map(function(e){return "- "+e.text.trim();}).join("\n"); }).join("\n\n");
-    var prompt="You are a skilled Malayalam biographer and editor. Below are a person's life-story notes in Malayalam, grouped under chapter headings in [brackets]. The notes come from speech-to-text, so they may have small spelling or word mistakes. "+
-      "Rewrite them into a polished, professional autobiography in the FIRST PERSON, in clear, correct, natural literary Malayalam. "+
-      "Gently fix obvious speech-to-text spelling and grammar errors and make every sentence read clearly, but do NOT change the meaning and do NOT invent any facts that are not in the notes. "+
-      "Keep the chapters: write each chapter heading on its own line, then smooth, flowing paragraphs under it. "+
-      "Output only the biography in Malayalam, with blank lines between paragraphs. No English, no preamble.\n\n"+body;
+    var prompt="You are helping write a person's life story in Malayalam. Below are their notes, grouped under chapter headings in [brackets]. The notes come from speech-to-text, so they may have small spelling or word mistakes. "+
+      "Rewrite them into a first-person life story in SIMPLE, NATURAL, EVERYDAY Malayalam — the warm, easy way a normal person would actually tell their own story to their family. Do NOT make it formal, bookish, literary or ornate. Use common everyday words and short, clear sentences with correct grammar. "+
+      "Gently fix obvious speech-to-text spelling and grammar mistakes and make each sentence read clearly, but do NOT change the meaning and do NOT invent any facts that are not in the notes. "+
+      "Keep the chapters: write each chapter heading on its own line, then simple flowing paragraphs under it. "+
+      "Output only the story in Malayalam, with blank lines between paragraphs. No English, no preamble.\n\n"+body;
     var out="", aiok=false, failMsg="";
     try{
       if(sample){ var res=await sample(prompt,{ modelTier:"default", onText:function(o){ proseEl.textContent=o.text||"Writing... ✍️"; } }); out=(res&&res.text)?res.text:""; }
