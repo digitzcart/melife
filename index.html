@@ -1106,7 +1106,7 @@
     if(talkHistory.length){ renderTalk(); return; }
     var nm=(settings.name||"").trim(); var hi=(nm&&nm!=="My Life Story")?(nm+", "):"";
     talkHistory.push({role:'ai', text:"നമസ്കാരം "+hi+"സുഖമാണോ? ഞാൻ താങ്കളുടെ "+companionRoleML()+" ആണ്. ഇന്ന് എങ്ങനെയുണ്ട്? എന്തെങ്കിലും പറയൂ."});
-    renderTalk(); try{ sayText(talkHistory[talkHistory.length-1].text, companionGender); }catch(e){}
+    renderTalk();  /* welcome shows as text; no auto-play */
   }
   window.sendTalkFromInput=function(){ var i=document.getElementById('talkInput'); var t=(i.value||"").trim(); if(!t) return; i.value=""; sendTalk(t); };
   async function sendTalk(text){
@@ -1470,7 +1470,6 @@
     var l=document.getElementById('landing');
     if(l){ l.classList.add('hide'); setTimeout(function(){ l.style.display='none'; }, 480); }
     showView('write');
-    pendingLead=GREETING;   // interviewer greets before the first question
     setTimeout(function(){ try{ if(settings.guided) speakQuestion(); }catch(e){} }, 300);
   };
   var inIframe=false; try{ inIframe=(window.top!==window.self); }catch(e){ inIframe=true; }
