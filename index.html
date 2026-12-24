@@ -1409,7 +1409,7 @@
       "Gently fix obvious speech-to-text spelling and grammar errors and make every sentence read clearly, but do NOT change the meaning and do NOT invent any facts that are not in the notes. "+
       "Keep the chapters: write each chapter heading on its own line, then smooth, flowing paragraphs under it. "+
       "Output only the biography in Malayalam, with blank lines between paragraphs. No English, no preamble.\n\n"+body;
-    var out="", aiok=false;
+    var out="", aiok=false, failMsg="";
     try{
       if(sample){ var res=await sample(prompt,{ modelTier:"default", onText:function(o){ proseEl.textContent=o.text||"Writing... ✍️"; } }); out=(res&&res.text)?res.text:""; }
       else if(effGemKey()){ out=(await geminiChat(prompt))||""; }
@@ -1417,12 +1417,16 @@
       else if(effKey()){ out=(await openaiChat(prompt))||""; }
       else { out=""; }  /* no key → use the clean offline basic version below, not a poor free service */
       if(out && out.trim()) aiok=true;
-    }catch(err){ aiok=false; }
+    }catch(err){ aiok=false; failMsg=(err&&err.message)||"error"; }
     if(aiok){
       proseText=out.trim(); proseEl.textContent=proseText; toast("Prose ready ✓");
     } else {
-      proseText=localProse(); proseEl.textContent=proseText;
-      toast("Basic version ready (works offline)");
+      proseText=localProse();
+      var hint = (window.claude||window.top!==window.self) ? "AI can't run inside the Claude preview — open the live site (digitzcart.github.io/melife) and tap ↻ Rewrite."
+               : (effGemKey() ? ("AI rewrite didn't work ("+(failMsg||"no reply")+"). Open Settings → 🧪 Test my key, then tap ↻ Rewrite.")
+               : "No AI key set — add a free Gemini key in Settings (❓ Help → hold), then tap ↻ Rewrite.");
+      proseEl.textContent="⚠ "+hint+"\n\n— — — (basic version below) — — —\n\n"+proseText;
+      toast("Basic version shown — AI rewrite unavailable");
     }
     try{ localStorage.setItem("bio_prose_v1",proseText); }catch(e){}
     proseBusy=false;
