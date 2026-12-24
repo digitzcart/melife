@@ -773,7 +773,14 @@
       else if(effKey()){ via="OpenAI (ChatGPT)"; out=await openaiChat(prompt); }
       else { via="free service / Claude"; out=await aiText(prompt,"default"); }
       if(el) el.textContent = (out&&out.trim()) ? ("✓ Working via "+via+":  "+out.trim().slice(0,140)) : ("No reply from "+via+".");
-    }catch(e){ if(el) el.textContent="✗ Failed: "+((e&&e.message)||"error")+". Check the key (Gemini keys start with AIza) and the model name."; }
+    }catch(e){
+      var msg=(e&&e.message)||"error";
+      if(/fetch/i.test(msg) && (window.claude || window.top!==window.self)){
+        if(el) el.textContent="⚠ Testing doesn't work inside the Claude preview (outside connections are blocked here). Open the live site (https://digitzcart.github.io/melife/) and test there.";
+      } else {
+        if(el) el.textContent="✗ Failed: "+msg+". Check the key (Gemini keys start with AIza) and the model name (e.g. gemini-2.5-flash).";
+      }
+    }
   };
   function renderAiStatus(){
     var st=document.getElementById('aiStatus'), box=document.getElementById('aiKeyBox'); if(!st) return;
