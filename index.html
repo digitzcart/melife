@@ -448,7 +448,7 @@
       <div class="note" style="margin-top:0"><b>Recommended (free):</b> paste a <b>Google Gemini</b> key — it has a genuinely <b>free tier</b> (no payment needed). Get one at aistudio.google.com/apikey. <b>Owner tip:</b> paste it once into <code>BUILTIN_GEM_KEY</code> near the top of the HTML file so AI works for everyone, free, with no setup and no Claude link.</div>
       <div class="setrow">
         <div class="setlbl">Google Gemini key <b>(FREE)</b><span>aistudio.google.com/apikey</span></div>
-        <input id="setGemkey" type="password" placeholder="AIza..." autocomplete="off" onchange="setSetting('gemkey',this.value)">
+        <input id="setGemkey" type="password" placeholder="AIza... or AQ...." autocomplete="off" onchange="setSetting('gemkey',this.value)">
       </div>
       <div class="note" style="margin-top:0; color:#8a4a2a"><b>⚠ Important:</b> the key is saved only on <b>this website</b> and this browser. Enter it on the <b>live site</b> (digitzcart.github.io/melife) — not in the Claude preview, where it can't connect. After pasting, tap outside the box, then Test.</div>
       <div class="setrow">
@@ -524,7 +524,7 @@
   var BUILTIN_AI_MODEL = "gpt-4o";  // e.g. "gpt-4o" or "gpt-4.1"
   var BUILTIN_ANTH_KEY = "";        // Anthropic (Claude) key, e.g. "sk-ant-....."
   var BUILTIN_ANTH_MODEL = "claude-3-5-haiku-latest";
-  var BUILTIN_GEM_KEY = "";         // Google Gemini key (FREE tier), e.g. "AIza....."
+  var BUILTIN_GEM_KEY = "";         // Google Gemini key (FREE tier), e.g. "AIza....." or "AQ....."
   var BUILTIN_GEM_MODEL = "gemini-2.5-flash";
 
   var LS_ENTRIES="bio_entries_v1", LS_DRAFT="bio_draft_v1";
@@ -682,8 +682,8 @@
   async function geminiChat(prompt){
     var key=effGemKey(); if(!key) return null;
     var model=effGemModel();
-    var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(key),{
-      method:"POST", headers:{"Content-Type":"application/json"},
+    var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
+      method:"POST", headers:{"Content-Type":"application/json","x-goog-api-key":key},
       body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
     });
     if(!r.ok){ throw new Error((r.status===400||r.status===403)?"invalid Gemini key or model":("HTTP "+r.status)); }
@@ -769,7 +769,7 @@
     var gmEl=document.getElementById('setGemModel'); if(gmEl && gmEl.value.trim()) setSetting('gemmodel', gmEl.value.trim());
     var el=document.getElementById('aiTestResult'); if(el){ el.style.display='block'; el.textContent="Testing… please wait."; }
     if(!(effGemKey()||effAnthKey()||effKey()) && !window.claude){
-      if(el) el.textContent="No AI key found here. Paste your Gemini key (it starts with AIza) in the box above, then tap Test again. Note: a key is saved only on THIS website — add it on the live site (https://digitzcart.github.io/melife/), not inside the Claude preview.";
+      if(el) el.textContent="No AI key found here. Paste your Gemini key (it starts with AIza or AQ.) in the box above, then tap Test again. Note: a key is saved only on THIS website — add it on the live site (https://digitzcart.github.io/melife/), not inside the Claude preview.";
       return;
     }
     var prompt="Reply in one short line in Malayalam to confirm you are working.";
@@ -779,13 +779,13 @@
       else if(effAnthKey()){ via="Anthropic (Claude)"; out=await anthropicChat(prompt); }
       else if(effKey()){ via="OpenAI (ChatGPT)"; out=await openaiChat(prompt); }
       else { via="Claude"; out=await aiText(prompt,"default"); }
-      if(el) el.textContent = (out&&out.trim()) ? ("✓ Working via "+via+":  "+out.trim().slice(0,140)) : ("No reply from "+via+". Add a Gemini key (AIza…) above and test again.");
+      if(el) el.textContent = (out&&out.trim()) ? ("✓ Working via "+via+":  "+out.trim().slice(0,140)) : ("No reply from "+via+". Add a Gemini key (AIza… or AQ.…) above and test again.");
     }catch(e){
       var msg=(e&&e.message)||"error";
       if(/fetch/i.test(msg) && (window.claude || window.top!==window.self)){
         if(el) el.textContent="⚠ Testing doesn't work inside the Claude preview (outside connections are blocked here). Open the live site (https://digitzcart.github.io/melife/) and test there.";
       } else {
-        if(el) el.textContent="✗ Failed: "+msg+". Check the key (Gemini keys start with AIza) and the model name (e.g. gemini-2.5-flash).";
+        if(el) el.textContent="✗ Failed: "+msg+". Check the key (Gemini keys start with AIza or AQ.) and the model name (e.g. gemini-2.5-flash).";
       }
     }
   };
