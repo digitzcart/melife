@@ -89,6 +89,21 @@
 
   /* guided question card */
   .qcard{background:#eef4e4; border:1px solid #cfe0b0; border-radius:16px; padding:14px; margin-bottom:12px}
+  .welcome{background:linear-gradient(135deg,#fff4e8,#ffe7d2); border:1px solid #f1d4b5; border-radius:16px; padding:13px 16px; margin-bottom:14px; box-shadow:var(--shadow)}
+  .welcome .wtitle{font-weight:800; color:var(--accent); font-size:1.0rem; margin-bottom:3px}
+  .welcome .wml{font-size:1.12rem; color:var(--ink); line-height:1.55}
+  .welcome .wen{font-size:.85rem; color:var(--muted); margin-top:3px}
+  .landing{position:fixed; inset:0; z-index:9999; background:linear-gradient(160deg,var(--accent),#8a4a2a); color:#fff; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px; transition:opacity .45s ease}
+  .landing.hide{opacity:0; pointer-events:none}
+  .landing-inner{max-width:520px}
+  .landing-logo{font-size:82px; line-height:1; margin-bottom:6px}
+  .landing-logo::before{content:"🎙️"}
+  .landing-name{font-size:2.6rem; font-weight:800; letter-spacing:.5px; margin-bottom:18px}
+  .landing-ml{font-size:1.5rem; font-weight:700; line-height:1.5; margin-bottom:6px}
+  .landing-en{font-size:1rem; opacity:.9; margin-bottom:26px}
+  .landing-btn{background:#fff; color:var(--accent); border:none; border-radius:16px; padding:16px 34px; font-size:1.25rem; font-weight:800; font-family:inherit; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  .landing-btn:active{transform:scale(.97)}
+  .landing-sub{margin-top:22px; font-size:1.0rem; opacity:.92; line-height:1.5}
   .qtop{display:flex; justify-content:space-between; align-items:center; margin-bottom:6px}
   .qchap{background:var(--accent2); color:#fff; font-size:.75rem; font-weight:700; padding:3px 11px; border-radius:20px}
   .qfree{border:1px solid #cfe0b0; background:#fff; color:#4f6327; border-radius:9px; padding:6px 10px; font-size:.8rem; font-family:inherit; cursor:pointer}
@@ -167,6 +182,17 @@
 </head>
 <body class="fs-large theme-warm">
 
+<div id="landing" class="landing">
+  <div class="landing-inner">
+    <div class="landing-logo" id="landMic"></div>
+    <div class="landing-name">Melife</div>
+    <div class="landing-ml" id="landML">ഓരോ ജീവിതവും ഒരു കഥയാണ്.</div>
+    <div class="landing-en" id="landEN">Every life is a story worth telling.</div>
+    <button class="landing-btn" onclick="enterApp()">തുടങ്ങാം · Begin ▶</button>
+    <div class="landing-sub">താങ്കളുടെ ഓർമകൾ പറയൂ — സാവധാനം, ഒരു വാക്യം മതി.</div>
+  </div>
+</div>
+
 <div class="app">
   <aside class="side">
     <div class="brand">🎙️ Melife</div>
@@ -182,6 +208,8 @@
 <main>
   <!-- WRITE -->
   <section id="view-write" class="view active">
+
+    <div class="welcome" id="welcomeCard"></div>
 
     <div class="qcard" id="qcard">
       <div class="qtop">
@@ -544,7 +572,7 @@
       document.getElementById('view-'+x).classList.toggle('active',x===v);
       document.getElementById('tab-'+x).classList.toggle('active',x===v);
     });
-    if(v==='write'){ renderLive(); applyGuidedUI(); }
+    if(v==='write'){ renderLive(); applyGuidedUI(); showWelcome(); }
     if(v==='list') renderList();
     if(v==='consol') renderConsol();
     if(v==='settings'){ renderBackupInfo(); renderAiStatus(); }
@@ -724,6 +752,29 @@
   /* ---------- point detection / commit ---------- */
   function isPoint(t){ t=(t||"").trim(); if(t.length<2) return false; try{ return /[\p{L}\p{N}]/u.test(t); }catch(e){ return /[a-zA-Z0-9\u0D00-\u0D7F]/.test(t); } }
   function scheduleCommit(){ clearTimeout(commitTimer); commitTimer=setTimeout(commitNow, IDLE_MS); }
+  var WELCOME=[
+    {ml:"ഇന്നും താങ്കളുടെ കഥ പറയാം — ഓരോ ഓർമയും വിലപ്പെട്ടതാണ്.", en:"Let's tell your story today — every memory is precious."},
+    {ml:"താങ്കളുടെ അനുഭവങ്ങൾ അടുത്ത തലമുറയ്ക്കുള്ള അമൂല്യ സമ്മാനമാണ്.", en:"Your experiences are a priceless gift to the next generation."},
+    {ml:"ഒരു വാക്യം മതി — സാവധാനം, താങ്കളുടെ സൗകര്യത്തിന് പറയൂ.", en:"Even one sentence is enough — take your time."},
+    {ml:"താങ്കൾ ജീവിച്ച ജീവിതം ഒരു പുസ്തകമാണ്. അത് നമുക്ക് ഒന്നിച്ച് എഴുതാം.", en:"Your life is a book — let's write it together."},
+    {ml:"ഓർമകൾ പങ്കുവെക്കുന്നത് മഹത്തായ കാര്യമാണ്. നന്ദി.", en:"Sharing your memories is a wonderful thing. Thank you."},
+    {ml:"സ്വാഗതം! ഇന്ന് ഒരു ഓർമ കൂടി ചേർക്കാം.", en:"Welcome! Let's add one more memory today."}
+  ];
+  function showWelcome(){
+    var el=document.getElementById('welcomeCard'); if(!el) return;
+    var w=WELCOME[Math.floor(Math.random()*WELCOME.length)];
+    var nm=(settings.name||"").trim(); var hi="🌸 സ്വാഗതം"+((nm && nm!=="My Life Story")?(", "+esc(nm)):"");
+    el.innerHTML='<div class="wtitle">'+hi+'</div><div class="wml">'+esc(w.ml)+'</div><div class="wen">'+esc(w.en)+'</div>';
+  }
+  var PRAISE=["നന്നായി! 👏","മിടുക്കൻ! ✨","ഗംഭീരം! 🌟","കൊള്ളാം! 👍","വളരെ നല്ലത്! 🙏","ഒരു ഓർമ കൂടി സൂക്ഷിച്ചു ✓","തുടരൂ — നന്നായി പോകുന്നു! 💪","അതിമനോഹരം! 🌼"];
+  function praise(n){
+    var p=PRAISE[Math.floor(Math.random()*PRAISE.length)];
+    if(n===5) p="5 ഓർമകൾ! ഗംഭീര തുടക്കം 🎉";
+    else if(n===10) p="10 points! താങ്കൾ മിടുക്കൻ 🎉";
+    else if(n===20) p="20 ഓർമകൾ! ഒരു പുസ്തകം രൂപപ്പെടുന്നു 📖";
+    else if(n>0 && n%25===0) p=n+" ഓർമകൾ! അതിശയം 🌟";
+    toast(p+"  · Point "+n);
+  }
   function commitNow(){
     clearTimeout(commitTimer);
     var txt=draftEl.value.trim();
@@ -735,7 +786,7 @@
     saveEntries();
     draftEl.value=""; baseText=""; updateCount(); saveDraft();
     renderLive(true);
-    toast("Saved ✓ (Point "+entries.length+")");
+    praise(entries.length);
     if(settings.guided){
       if(wasFollow){
         // answered an AI follow-up → dig a little deeper, up to FOLLOW_MAX
@@ -1063,7 +1114,13 @@
 
   /* ---------- boot ---------- */
   loadSettings(); load(); applySettings(); applyGuidedUI(); renderLive(); updateUndo();
-  setTimeout(function(){ if(settings.guided) speakQuestion(); }, 400);
+  showWelcome();
+  window.enterApp=function(){
+    var l=document.getElementById('landing');
+    if(l){ l.classList.add('hide'); setTimeout(function(){ l.style.display='none'; }, 480); }
+    showView('write');
+    setTimeout(function(){ try{ if(settings.guided) speakQuestion(); }catch(e){} }, 300);
+  };
   var inIframe=false; try{ inIframe=(window.top!==window.self); }catch(e){ inIframe=true; }
   if(inIframe){ document.getElementById('iframeTip').style.display='block'; }
   window.addEventListener('beforeunload',function(){ clearTimeout(commitTimer); saveDraft(); });
