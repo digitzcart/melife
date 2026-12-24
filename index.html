@@ -941,6 +941,7 @@
     draftEl.value=""; baseText=""; updateCount(); saveDraft();
     renderLive(true);
     praise(entries.length);
+    pendingLead=ackLead();   // interviewer acknowledges the answer before the next question
     if(settings.guided){
       if(wasFollow){
         // answered an AI follow-up → dig a little deeper, up to FOLLOW_MAX
@@ -1053,16 +1054,27 @@
     setTimeout(function(){ try{ synth.resume(); synth.speak(u); }catch(e){} }, 90);
   }
   // Read a question: prefer the chosen language's voice; else read the English version with any voice
-  function sayQ(ml, en){
+  function sayQ(ml, en, leadMl, leadEn){
     if(!synth){ toast("Voice not supported in this browser"); return; }
     voicesReady(function(vs){
       var v=pickVoiceBase(baseOf(settings.lang));
-      if(v){ _speakRaw(ml, v); return; }
+      if(v){ _speakRaw(((leadMl?leadMl+" ":"")+ml), v); return; }
       var ev=pickVoiceBase("en") || (vs.length?vs[0]:null);
-      if(ev){ _speakRaw(en||ml, ev); if(baseOf(settings.lang)!=="en") toast("No Malayalam voice yet — reading in English"); return; }
-      _speakRaw(en||ml, null);
+      if(ev){ _speakRaw(((leadEn?leadEn+" ":"")+(en||ml)), ev); if(baseOf(settings.lang)!=="en") toast("No Malayalam voice yet — reading in English"); return; }
+      _speakRaw(((leadEn?leadEn+" ":"")+(en||ml)), null);
     });
   }
+  // Warm interviewer lines
+  var GREETING={ml:"നമസ്കാരം. സാവധാനം, മനസ്സിൽ വരുന്നതുപോലെ പറഞ്ഞാൽ മതി. നമുക്ക് തുടങ്ങാം.", en:"Hello. Take your time — just say what comes to mind. Let us begin."};
+  var ACK=[
+    {ml:"നന്ദി.", en:"Thank you."},
+    {ml:"കൊള്ളാം.", en:"Wonderful."},
+    {ml:"അത് നന്നായി.", en:"That's good."},
+    {ml:"മനോഹരം.", en:"Lovely."},
+    {ml:"നന്ദി. ഇനി ഒരു കാര്യം ചോദിക്കട്ടെ.", en:"Thank you. Let me ask one more thing."}
+  ];
+  var _acki=0, pendingLead=null;
+  function ackLead(){ return ACK[_acki++ % ACK.length]; }
   // Read Malayalam content (points / story)
   function sayText(text){
     if(!synth){ toast("Voice not supported in this browser"); return; }
@@ -1077,7 +1089,7 @@
   }
   window.stopSpeak=function(){ if(synth){ try{ synth.cancel(); }catch(e){} } };
   function curQ(){ return followup?{q:followup.q,en:followup.en}:(QUESTIONS[qi]||QUESTIONS[0]); }
-  function speakQuestion(){ if(!appEntered) return; if((settings.speakQ||"on")==="off" || !synth || recognizing) return; var q=curQ(); sayQ(q.q, q.en); }
+  function speakQuestion(){ if(!appEntered) return; if((settings.speakQ||"on")==="off" || !synth || recognizing) return; var q=curQ(); var L=pendingLead; pendingLead=null; sayQ(q.q, q.en, L?L.ml:"", L?L.en:""); }
   window.replayQuestion=function(){ if(!synth){ toast("Voice not supported in this browser"); return; } var q=curQ(); sayQ(q.q, q.en); toast("Reading the question…"); };
   window.listenConsol=function(){ sayText(plainText()); };
   window.listenProse=function(){ sayText(proseText); };
@@ -1275,6 +1287,7 @@
     var l=document.getElementById('landing');
     if(l){ l.classList.add('hide'); setTimeout(function(){ l.style.display='none'; }, 480); }
     showView('write');
+    pendingLead=GREETING;   // interviewer greets before the first question
     setTimeout(function(){ try{ if(settings.guided) speakQuestion(); }catch(e){} }, 300);
   };
   var inIframe=false; try{ inIframe=(window.top!==window.self); }catch(e){ inIframe=true; }
