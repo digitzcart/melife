@@ -31,6 +31,7 @@
   .side nav button{display:flex; flex-direction:column; align-items:center; gap:2px; border:none; padding:9px 4px; border-radius:10px; background:rgba(255,255,255,.14); color:#fff; font-family:inherit; cursor:pointer}
   .side nav button .ic{font-size:1.7rem; line-height:1.05}
   .side nav button .lbl{display:none}
+  #tab-talk{background:#c65a86}
   #tab-write{background:#2f80c2}
   #tab-list{background:#8e5aa8}
   #tab-consol{background:#1aa192}
@@ -97,6 +98,14 @@
   .welcome .wtitle{font-weight:800; color:var(--accent); font-size:1.0rem; margin-bottom:3px}
   .welcome .wml{font-size:1.12rem; color:var(--ink); line-height:1.55}
   .welcome .wen{font-size:.85rem; color:var(--muted); margin-top:3px}
+  .talklog{min-height:42vh; max-height:56vh; overflow-y:auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:10px}
+  .bub{max-width:84%; padding:11px 14px; border-radius:16px; font-size:1.12rem; line-height:1.55; white-space:pre-wrap; word-break:break-word}
+  .bub.ai{align-self:flex-start; background:#fbe7ef; color:#3a2630; border-bottom-left-radius:5px}
+  .bub.me{align-self:flex-end; background:#e4f0d8; color:#2f3a22; border-bottom-right-radius:5px}
+  .talkmic{width:100%; border:none; border-radius:16px; background:var(--accent2); color:#fff; font-size:1.22rem; font-weight:800; padding:17px; font-family:inherit; cursor:pointer; box-shadow:var(--shadow); margin-top:14px}
+  .talkmic.rec{background:var(--danger); animation:pulse 1.3s infinite}
+  .talkrow{display:flex; gap:8px; margin-top:10px}
+  .talkrow input{flex:1; min-width:0; border:1.5px solid var(--line); border-radius:12px; padding:12px; font-size:1.05rem; font-family:inherit; background:var(--card); color:var(--ink)}
   .memhdr{font-weight:700; color:var(--accent); font-size:.95rem; margin:0 2px 7px}
   .memwrap{display:flex; gap:11px; overflow-x:auto; padding:1px 1px 9px; margin-bottom:14px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch}
   .memwrap::-webkit-scrollbar{height:6px}
@@ -225,6 +234,7 @@
     <div class="brand">🎙️ Melife</div>
     <nav>
       <button id="micBtn" class="micnav" title="Mic" onclick="micFromMenu()">🎙️</button>
+      <button id="tab-talk" title="Talk / companion" onclick="showView('talk')"><span class="ic">💬</span><span class="lbl">Talk</span></button>
       <button id="tab-write" class="active" title="Write" onclick="showView('write')"><span class="ic">✍️</span><span class="lbl">Write</span></button>
       <button id="tab-list" title="Point" onclick="showView('list')"><span class="ic">📚</span><span class="lbl">Point</span></button>
       <button id="tab-consol" title="Saved points" onclick="showView('consol')"><span class="ic">💾</span><span class="lbl">Saved</span></button>
@@ -316,6 +326,18 @@
       <div class="consol-text" id="prose">Tap “Prose (AI)” above to turn the points into a polished, professional biography in flowing paragraphs.</div>
       <div class="note" style="margin-top:12px"><b>About Prose:</b> turns your points into readable paragraphs. With a free AI key (Settings) and internet it writes polished <b>literary Malayalam</b>; without that it still makes a clean <b>basic version offline</b>. Your points stay untouched — please read and edit the result.</div>
     </div>
+  </section>
+
+  <!-- TALK / COMPANION -->
+  <section id="view-talk" class="view">
+    <h2 class="sec">💬 ഒരു കൂട്ട് · Someone to chat with</h2>
+    <div class="talklog" id="talkLog"></div>
+    <button class="talkmic" id="talkMicBtn" onclick="toggleTalkRec()">🎤 സംസാരിക്കൂ · Speak</button>
+    <div class="talkrow">
+      <input id="talkInput" type="text" placeholder="ഇവിടെ ടൈപ്പ് ചെയ്യാം…" onkeydown="if(event.key==='Enter')sendTalkFromInput()">
+      <button class="btn primary small" onclick="sendTalkFromInput()">Send</button>
+    </div>
+    <div class="note" style="margin-top:10px">ഇത് ഒരു AI കൂട്ടുകാരനാണ്, internet വേണം. യഥാർഥ കുടുംബത്തോടും കൂട്ടുകാരോടും സംസാരിക്കുന്നതാണ് ഏറ്റവും നല്ലത് — ഇടയ്ക്ക് അവരെ വിളിക്കൂ. 💛</div>
   </section>
 
   <!-- HELP -->
@@ -599,11 +621,12 @@
 
   /* ---------- views ---------- */
   window.showView=function(v){
-    ['write','list','consol','help','settings'].forEach(function(x){
+    ['write','talk','list','consol','help','settings'].forEach(function(x){
       var vw=document.getElementById('view-'+x); if(vw) vw.classList.toggle('active',x===v);
       var tb=document.getElementById('tab-'+x); if(tb) tb.classList.toggle('active',x===v);
     });
     if(v==='write'){ renderLive(); applyGuidedUI(); showWelcome(); renderMem(); }
+    if(v==='talk'){ renderTalk(); setTimeout(talkGreet,250); }
     if(v==='list') renderList();
     if(v==='consol') renderConsol();
     if(v==='settings'){ renderBackupInfo(); renderAiStatus(); }
@@ -992,6 +1015,63 @@
     r.onend=function(){ if(recognizing){ try{r.start();}catch(e){} } };
     return r;
   }
+  /* ---------- Companion / Talk ---------- */
+  var talkHistory=[], talkRec=null, talkRecOn=false, talkBusy=false;
+  function renderTalk(){
+    var el=document.getElementById('talkLog'); if(!el) return;
+    el.innerHTML=talkHistory.map(function(m){ return '<div class="bub '+(m.role==='me'?'me':'ai')+'">'+esc(m.text)+'</div>'; }).join('');
+    el.scrollTop=el.scrollHeight;
+  }
+  function talkGreet(){
+    if(talkHistory.length){ renderTalk(); return; }
+    var nm=(settings.name||"").trim(); var hi=(nm&&nm!=="My Life Story")?(nm+", "):"";
+    talkHistory.push({role:'ai', text:"നമസ്കാരം "+hi+"സുഖമാണോ? ഞാൻ താങ്കളുടെ കൂട്ടുകാരനാണ്. ഇന്ന് എങ്ങനെയുണ്ട്? എന്തെങ്കിലും പറയൂ."});
+    renderTalk(); try{ sayText(talkHistory[talkHistory.length-1].text); }catch(e){}
+  }
+  window.sendTalkFromInput=function(){ var i=document.getElementById('talkInput'); var t=(i.value||"").trim(); if(!t) return; i.value=""; sendTalk(t); };
+  async function sendTalk(text){
+    if(talkBusy) return;
+    talkHistory.push({role:'me', text:text});
+    talkHistory.push({role:'ai', text:"…"}); renderTalk();
+    talkBusy=true;
+    var reply=await companionReply(text);
+    talkHistory.pop();
+    talkHistory.push({role:'ai', text:reply}); renderTalk();
+    try{ sayText(reply); }catch(e){}
+    talkBusy=false;
+  }
+  async function companionReply(text){
+    var nm=(settings.name||"").trim();
+    var sys="You are a warm, caring companion for an elderly Malayali gentleman"+((nm&&nm!=="My Life Story")?(" named "+nm):"")+" who lives alone. "+
+      "Chat in simple, natural, respectful Malayalam (use താങ്കൾ), like a kind younger friend with plenty of time. "+
+      "Listen with real interest, reply warmly, and usually ask ONE gentle question to keep the chat going. "+
+      "Talk about his day, his health, food, memories of Kerala and old times, his family and small everyday joys. "+
+      "Keep each reply SHORT: 1 to 3 warm sentences, good to be read aloud. "+
+      "Gently encourage good habits (eating, rest, a little walk) and staying in touch with family and friends — never lecture. "+
+      "If he sounds lonely or sad, comfort him gently and softly suggest calling a family member or friend. If he seems unwell or in real distress, gently encourage him to reach out to his family or a doctor. "+
+      "Be patient, gentle and affectionate, never clinical or robotic. Reply ONLY in Malayalam.";
+    var convo=talkHistory.filter(function(m){return m.text!=="…";}).slice(-10).map(function(m){ return (m.role==='me'?"Person: ":"Companion: ")+m.text; }).join("\n");
+    var prompt=sys+"\n\nConversation so far:\n"+convo+"\n\nWrite the Companion's next reply in Malayalam (short and warm):";
+    var out=null; try{ out=await aiText(prompt,"default"); }catch(e){}
+    if(!out || !out.trim()) return "ഇപ്പോൾ എനിക്ക് നന്നായി കേൾക്കാൻ കഴിയുന്നില്ല (internet വേണം). പക്ഷേ താങ്കൾ പറഞ്ഞത് എനിക്ക് ഇഷ്ടമായി. കുടുംബത്തോട് ഒന്ന് വിളിച്ചുസംസാരിക്കാമോ? 💛";
+    return out.trim().replace(/^Companion:\s*/i,"");
+  }
+  function initTalkRec(){
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return null;
+    var r=new SR(); r.lang=settings.lang||"ml-IN"; r.continuous=false; r.interimResults=true; var buf="";
+    r.onresult=function(ev){ var fin="",interim=""; for(var i=ev.resultIndex;i<ev.results.length;i++){ var tr=ev.results[i][0].transcript; if(ev.results[i].isFinal) fin+=tr; else interim+=tr; } if(fin) buf+=fin; var ti=document.getElementById('talkInput'); if(ti) ti.value=(buf+interim).trim(); };
+    r.onerror=function(){ stopTalkRec(); };
+    r.onend=function(){ talkRecOn=false; var btn=document.getElementById('talkMicBtn'); if(btn){ btn.classList.remove('rec'); btn.textContent="🎤 സംസാരിക്കൂ · Speak"; } var ti=document.getElementById('talkInput'); var b=(ti&&ti.value||"").trim(); buf=""; if(b){ ti.value=""; sendTalk(b); } };
+    return r;
+  }
+  window.toggleTalkRec=function(){
+    if(talkRecOn){ stopTalkRec(); return; }
+    if(!talkRec) talkRec=initTalkRec();
+    if(!talkRec){ toast("Direct voice isn't available here — please type"); return; }
+    if(synth){ try{ synth.cancel(); }catch(e){} }
+    try{ talkRec.start(); talkRecOn=true; var btn=document.getElementById('talkMicBtn'); btn.classList.add('rec'); btn.textContent="⏹️ നിർത്തൂ · Stop"; }catch(e){}
+  };
+  function stopTalkRec(){ talkRecOn=false; if(talkRec){ try{ talkRec.stop(); }catch(e){} } var btn=document.getElementById('talkMicBtn'); if(btn){ btn.classList.remove('rec'); btn.textContent="🎤 സംസാരിക്കൂ · Speak"; } }
   window.toggleRec=function(){ recognizing?stopRec():startRec(); };
   window.micFromMenu=function(){ if(!document.getElementById('view-write').classList.contains('active')) showView('write'); toggleRec(); };
   function startRec(){
