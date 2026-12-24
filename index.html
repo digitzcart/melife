@@ -102,6 +102,7 @@
   .bub{max-width:84%; padding:11px 14px; border-radius:16px; font-size:1.12rem; line-height:1.55; white-space:pre-wrap; word-break:break-word}
   .bub.ai{align-self:flex-start; background:#fbe7ef; color:#3a2630; border-bottom-left-radius:5px}
   .bub.me{align-self:flex-end; background:#e4f0d8; color:#2f3a22; border-bottom-right-radius:5px}
+  .savedtag{align-self:flex-end; font-size:.72rem; font-weight:700; color:var(--accent2); margin:-5px 4px 0}
   .talkmic{width:100%; border:none; border-radius:16px; background:var(--accent2); color:#fff; font-size:1.22rem; font-weight:800; padding:17px; font-family:inherit; cursor:pointer; box-shadow:var(--shadow); margin-top:14px}
   .talkmic.rec{background:var(--danger); animation:pulse 1.3s infinite}
   .talkrow{display:flex; gap:8px; margin-top:10px}
@@ -337,7 +338,7 @@
       <input id="talkInput" type="text" placeholder="ഇവിടെ ടൈപ്പ് ചെയ്യാം…" onkeydown="if(event.key==='Enter')sendTalkFromInput()">
       <button class="btn primary small" onclick="sendTalkFromInput()">Send</button>
     </div>
-    <div class="note" style="margin-top:10px">ഇത് ഒരു AI കൂട്ടുകാരനാണ്, internet വേണം. യഥാർഥ കുടുംബത്തോടും കൂട്ടുകാരോടും സംസാരിക്കുന്നതാണ് ഏറ്റവും നല്ലത് — ഇടയ്ക്ക് അവരെ വിളിക്കൂ. 💛</div>
+    <div class="note" style="margin-top:10px">സംസാരിക്കുമ്പോൾ താങ്കൾ പറയുന്ന ജീവിത ഓർമകൾ <b>തനിയെ കഥയിലേക്ക് (📚 Point) ചേർക്കും</b>. ഇത് ഒരു AI കൂട്ടുകാരനാണ്, internet വേണം. യഥാർഥ കുടുംബത്തോടും കൂട്ടുകാരോടും സംസാരിക്കുന്നതാണ് ഏറ്റവും നല്ലത് — ഇടയ്ക്ക് അവരെ വിളിക്കൂ. 💛</div>
   </section>
 
   <!-- HELP -->
@@ -1019,9 +1020,14 @@
   var talkHistory=[], talkRec=null, talkRecOn=false, talkBusy=false;
   function renderTalk(){
     var el=document.getElementById('talkLog'); if(!el) return;
-    el.innerHTML=talkHistory.map(function(m){ return '<div class="bub '+(m.role==='me'?'me':'ai')+'">'+esc(m.text)+'</div>'; }).join('');
-    el.scrollTop=el.scrollHeight;
+    var h='';
+    talkHistory.forEach(function(m){
+      h+='<div class="bub '+(m.role==='me'?'me':'ai')+'">'+esc(m.text)+'</div>';
+      if(m.role==='me' && m.saved) h+='<div class="savedtag">📌 കഥയിലേക്ക് ചേർത്തു ✓</div>';
+    });
+    el.innerHTML=h; el.scrollTop=el.scrollHeight;
   }
+  function validChapter(c){ var L=["Childhood","School","College","Work","Marriage & Family","Children","Reflections","Later life","Other"]; return L.indexOf(c)>=0?c:"Other"; }
   function talkGreet(){
     if(talkHistory.length){ renderTalk(); return; }
     var nm=(settings.name||"").trim(); var hi=(nm&&nm!=="My Life Story")?(nm+", "):"";
@@ -1031,30 +1037,38 @@
   window.sendTalkFromInput=function(){ var i=document.getElementById('talkInput'); var t=(i.value||"").trim(); if(!t) return; i.value=""; sendTalk(t); };
   async function sendTalk(text){
     if(talkBusy) return;
-    talkHistory.push({role:'me', text:text});
+    var myIdx=talkHistory.push({role:'me', text:text})-1;
     talkHistory.push({role:'ai', text:"…"}); renderTalk();
     talkBusy=true;
-    var reply=await companionReply(text);
+    var obj=await companionTurn();
     talkHistory.pop();
-    talkHistory.push({role:'ai', text:reply}); renderTalk();
-    try{ sayText(reply); }catch(e){}
+    talkHistory.push({role:'ai', text:obj.reply}); renderTalk();
+    try{ sayText(obj.reply); }catch(e){}
+    if(obj.memory){
+      var now=Date.now();
+      entries.push({id:now+"_"+Math.random().toString(36).slice(2,7), text:obj.memory, chapter:validChapter(obj.chapter), prompt:"(from a chat)", created:now, updated:now});
+      saveEntries();
+      if(talkHistory[myIdx]) talkHistory[myIdx].saved=true; renderTalk();
+      try{ toast("ഓർമ കഥയിലേക്ക് ചേർത്തു ✓"); }catch(e){}
+    }
     talkBusy=false;
   }
-  async function companionReply(text){
+  async function companionTurn(){
     var nm=(settings.name||"").trim();
-    var sys="You are a warm, caring companion for an elderly Malayali gentleman"+((nm&&nm!=="My Life Story")?(" named "+nm):"")+" who lives alone. "+
-      "Chat in simple, natural, respectful Malayalam (use താങ്കൾ), like a kind younger friend with plenty of time. "+
-      "Listen with real interest, reply warmly, and usually ask ONE gentle question to keep the chat going. "+
-      "Talk about his day, his health, food, memories of Kerala and old times, his family and small everyday joys. "+
-      "Keep each reply SHORT: 1 to 3 warm sentences, good to be read aloud. "+
-      "Gently encourage good habits (eating, rest, a little walk) and staying in touch with family and friends — never lecture. "+
-      "If he sounds lonely or sad, comfort him gently and softly suggest calling a family member or friend. If he seems unwell or in real distress, gently encourage him to reach out to his family or a doctor. "+
-      "Be patient, gentle and affectionate, never clinical or robotic. Reply ONLY in Malayalam.";
-    var convo=talkHistory.filter(function(m){return m.text!=="…";}).slice(-10).map(function(m){ return (m.role==='me'?"Person: ":"Companion: ")+m.text; }).join("\n");
-    var prompt=sys+"\n\nConversation so far:\n"+convo+"\n\nWrite the Companion's next reply in Malayalam (short and warm):";
+    var sys="You are a warm, caring companion for an elderly Malayali gentleman"+((nm&&nm!=="My Life Story")?(" named "+nm):"")+" who lives alone. Chat in simple, natural, respectful Malayalam (use താങ്കൾ), like a kind younger friend with plenty of time.\n"+
+      "You have TWO jobs at once:\n"+
+      "1) Companion: reply warmly in SHORT Malayalam (1-3 sentences, good to read aloud) and usually ask ONE gentle question to keep the chat going. Talk about his day, health, food, memories of Kerala and old times, family and small joys. Gently encourage good habits and staying in touch with family and friends; never lecture. If he sounds lonely or sad, comfort him and softly suggest calling family or a friend; if he seems unwell or in distress, gently suggest reaching out to family or a doctor.\n"+
+      "2) Life-story keeper: if his LAST message contains anything about his own life (a memory, fact, person, place, event, feeling, habit or opinion about his life), write it as ONE clean, first-person Malayalam sentence suitable for his biography. If his last message is only small talk with nothing about his life, leave it empty.\n"+
+      "Choose the best chapter from exactly this list: Childhood, School, College, Work, Marriage & Family, Children, Reflections, Later life, Other.\n"+
+      "Return ONLY JSON and nothing else: {\"reply\":\"short warm Malayalam reply with a gentle question\",\"memory\":\"one first-person Malayalam biography sentence, or empty string\",\"chapter\":\"one chapter name from the list\"}";
+    var convo=talkHistory.filter(function(m){return m.text!=="…";}).slice(-12).map(function(m){ return (m.role==='me'?"Person: ":"Companion: ")+m.text; }).join("\n");
+    var prompt=sys+"\n\nConversation so far:\n"+convo+"\n\nNow produce the JSON for the Companion's next turn:";
     var out=null; try{ out=await aiText(prompt,"default"); }catch(e){}
-    if(!out || !out.trim()) return "ഇപ്പോൾ എനിക്ക് നന്നായി കേൾക്കാൻ കഴിയുന്നില്ല (internet വേണം). പക്ഷേ താങ്കൾ പറഞ്ഞത് എനിക്ക് ഇഷ്ടമായി. കുടുംബത്തോട് ഒന്ന് വിളിച്ചുസംസാരിക്കാമോ? 💛";
-    return out.trim().replace(/^Companion:\s*/i,"");
+    if(!out || !out.trim()) return {reply:"ഇപ്പോൾ എനിക്ക് നന്നായി കേൾക്കാൻ കഴിയുന്നില്ല (internet വേണം). പക്ഷേ താങ്കൾ പറഞ്ഞത് എനിക്ക് ഇഷ്ടമായി. കുടുംബത്തോട് ഒന്ന് വിളിച്ചുസംസാരിക്കാമോ? 💛", memory:"", chapter:"Other"};
+    var obj=null;
+    try{ obj=JSON.parse(out.trim()); }catch(e){ var m=out.match(/\{[\s\S]*\}/); if(m){ try{ obj=JSON.parse(m[0]); }catch(_){} } }
+    if(obj && obj.reply) return {reply:String(obj.reply).trim(), memory:(obj.memory?String(obj.memory).trim():""), chapter:obj.chapter||"Other"};
+    return {reply:out.trim().replace(/^Companion:\s*/i,""), memory:"", chapter:"Other"};
   }
   function initTalkRec(){
     var SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return null;
