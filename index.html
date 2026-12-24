@@ -175,8 +175,7 @@
       <button id="tab-write" class="active" title="Write" onclick="showView('write')"><span class="ic">✍️</span><span class="lbl">Write</span></button>
       <button id="tab-list" title="Point" onclick="showView('list')"><span class="ic">📚</span><span class="lbl">Point</span></button>
       <button id="tab-consol" title="Saved points" onclick="showView('consol')"><span class="ic">💾</span><span class="lbl">Saved</span></button>
-      <button id="tab-help" title="Help" onclick="showView('help')"><span class="ic">❓</span><span class="lbl">Help</span></button>
-      <button id="tab-settings" title="Settings" onclick="showView('settings')"><span class="ic">⚙️</span><span class="lbl">Settings</span></button>
+      <button id="tab-help" title="Help (hold to open Settings)" onclick="showView('help')"><span class="ic">❓</span><span class="lbl">Help</span></button>
     </nav>
   </aside>
   <div class="content">
@@ -277,9 +276,9 @@
     <div class="note">
       <b>Tabs:</b><br>
       <b>✍️ Write</b> — answer questions by voice.<br>
-      <b>📚 Points</b> — see, search, edit, reorder, join, listen; <b>↶ Undo</b> fixes mistakes.<br>
-      <b>✏️ Edit</b> — the whole biography by chapter, as points or AI prose, with Listen and <b>📄 PDF</b>.<br>
-      <b>⚙️ Settings</b> — name, pause time, voice language, text size, theme, and Backup.
+      <b>📚 Point</b> — see, search, edit, reorder, join, listen; <b>↶ Undo</b> fixes mistakes.<br>
+      <b>💾 Saved points</b> — the whole biography by chapter, as points or AI prose, with Listen and <b>📄 PDF</b>.<br>
+      <b>⚙️ Settings (owner only, hidden)</b> — to keep things simple it is not in the menu. To open it, <b>press and hold the ❓ Help button for one second</b>. Name, pause, voice, text size, theme, Backup and the AI key are there.
     </div>
     <div class="note"><b>Voice tips:</b> the keyboard <b>🎤</b> works almost everywhere. The big mic works best in <b>Chrome</b> (allow the microphone). Speech-to-text and AI Prose need <b>internet</b>; everything else works offline.</div>
     <div class="note"><b>Keep it safe:</b> points are stored in this phone's browser. Back up often from <b>Settings → Backup</b> (Drive / OneDrive).</div>
@@ -1048,6 +1047,19 @@
     };
     rd.readAsText(f);
   };
+
+  /* ---------- hidden owner access to Settings: press & hold Help ---------- */
+  (function(){
+    var h=document.getElementById('tab-help'); if(!h) return;
+    var timer=null, longed=false;
+    function start(){ longed=false; timer=setTimeout(function(){ longed=true; showView('settings'); toast("Settings (owner)"); }, 750); }
+    function cancel(){ if(timer){ clearTimeout(timer); timer=null; } }
+    h.addEventListener('pointerdown', start);
+    h.addEventListener('pointerup', cancel);
+    h.addEventListener('pointerleave', cancel);
+    h.addEventListener('pointercancel', cancel);
+    h.addEventListener('click', function(e){ if(longed){ e.preventDefault(); e.stopImmediatePropagation(); longed=false; } }, true);
+  })();
 
   /* ---------- boot ---------- */
   loadSettings(); load(); applySettings(); applyGuidedUI(); renderLive(); updateUndo();
