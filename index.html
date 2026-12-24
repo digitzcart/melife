@@ -104,6 +104,16 @@
   .bub.me{align-self:flex-end; background:#e4f0d8; color:#2f3a22; border-bottom-right-radius:5px}
   .savedtag{align-self:flex-end; font-size:.72rem; font-weight:700; color:var(--accent2); margin:-5px 4px 0}
   .redotag{align-self:flex-start; font-size:.74rem; margin:-4px 4px 2px}
+  .fixov{position:fixed; inset:0; z-index:9998; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; padding:16px}
+  .fixov.show{display:flex}
+  .fixbox{background:var(--card); border-radius:16px; max-width:560px; width:100%; max-height:85vh; display:flex; flex-direction:column; box-shadow:var(--shadow)}
+  .fixhead{font-weight:800; color:var(--accent); padding:14px 16px; border-bottom:1px solid var(--line)}
+  .fixlist{overflow-y:auto; padding:12px 16px; display:flex; flex-direction:column; gap:11px}
+  .fixitem{border:1px solid var(--line); border-radius:12px; padding:10px 12px}
+  .fixitem .fo{color:var(--muted); text-decoration:line-through; font-size:.92rem; margin-bottom:4px}
+  .fixitem .fn{color:var(--ink); font-size:1.08rem; font-weight:600}
+  .fixbtns{display:flex; gap:10px; padding:12px 16px; border-top:1px solid var(--line)}
+  .fixbtns .btn{flex:1}
   .savedtag a, .redotag a{color:var(--accent); text-decoration:none; font-weight:700}
   .talkmic{width:100%; border:none; border-radius:16px; background:var(--accent2); color:#fff; font-size:1.22rem; font-weight:800; padding:17px; font-family:inherit; cursor:pointer; box-shadow:var(--shadow); margin-top:14px}
   .talkmic.rec{background:var(--danger); animation:pulse 1.3s infinite}
@@ -296,9 +306,21 @@
   <section id="view-list" class="view">
     <h2 class="sec">Saved points</h2>
     <input id="searchBox" class="searchbox" type="search" placeholder="🔎 Search points..." oninput="renderList()">
-    <div style="margin-bottom:10px"><a href="#" id="undoList" onclick="undo();return false;" style="display:none; color:var(--accent); font-weight:600; text-decoration:none">↶ Undo last change</a></div>
+    <div style="margin-bottom:10px"><button class="btn primary small" onclick="fixAllWords()">✨ Fix all words (AI)</button> &nbsp; <a href="#" id="undoList" onclick="undo();return false;" style="display:none; color:var(--accent); font-weight:600; text-decoration:none">↶ Undo last change</a></div>
     <div id="entries"></div>
   </section>
+
+  <!-- FIX-WORDS PREVIEW -->
+  <div id="fixOverlay" class="fixov">
+    <div class="fixbox">
+      <div class="fixhead">✨ തിരുത്തിയ വാക്കുകൾ · Review corrections</div>
+      <div class="fixlist" id="fixList"></div>
+      <div class="fixbtns">
+        <button class="btn ghost" onclick="closeFix()">Cancel</button>
+        <button class="btn primary" onclick="applyFix()">Apply ✓</button>
+      </div>
+    </div>
+  </div>
 
   <!-- CONSOLIDATED -->
   <section id="view-consol" class="view">
@@ -634,6 +656,32 @@
   function updateCount(){ document.getElementById('count').textContent=(draftEl.value.trim().length)+" characters"; }
   function updateUndo(){ var on=prevSnapshot?'':'none'; var a=document.getElementById('undoWrap'); if(a) a.style.display=prevSnapshot?'inline':'none'; var b=document.getElementById('undoList'); if(b) b.style.display=prevSnapshot?'inline':'none'; }
   function snapshot(){ prevSnapshot=JSON.stringify(entries); updateUndo(); }
+  var pendingFix=[];
+  window.fixAllWords=async function(){
+    if(!entries.length){ toast("No points yet — add some first."); return; }
+    toast("AI is checking the words…");
+    var numbered=entries.map(function(e,i){ return (i+1)+"》"+((e.text||"").replace(/\s+/g," ").trim()); }).join("\n");
+    var prompt="Below are a person's life-story notes in Malayalam, one per line as 'number》text'. They come from speech-to-text and may have spelling, spacing or grammar mistakes. "+
+      "Fix ONLY spelling, spacing, grammar and obvious speech-to-text word mistakes so each line reads as correct, natural, everyday Malayalam. Do NOT change the meaning, do NOT add or remove any information, do NOT merge or split lines, do NOT make it formal or literary. "+
+      "Return EXACTLY the same number of lines, in the same order and same numbering, in the same 'number》corrected text' format, Malayalam only, nothing else.\n\n"+numbered;
+    var out=null; try{ out=await aiText(prompt,"default"); }catch(e){}
+    if(!out||!out.trim()){
+      var why=(window.claude||window.top!==window.self)?"open the live site (digitzcart.github.io/melife)":(effGemKey()?"check Settings → 🧪 Test my key":"add a free Gemini key in Settings (❓ Help → hold)");
+      toast("AI unavailable — "+why); return;
+    }
+    var map={};
+    out.split(/\n+/).forEach(function(line){ var m=line.match(/^\s*(\d+)\s*[》\).:\-]\s*(.+)$/); if(m) map[parseInt(m[1],10)]=m[2].trim(); });
+    pendingFix=[];
+    entries.forEach(function(e,i){ var nv=map[i+1]; if(nv && nv!==(e.text||"").trim()) pendingFix.push({id:e.id, old:e.text, nv:nv}); });
+    if(!pendingFix.length){ toast("Everything looks correct already ✓"); return; }
+    document.getElementById('fixList').innerHTML=pendingFix.map(function(p){ return '<div class="fixitem"><div class="fo">'+esc(p.old)+'</div><div class="fn">'+esc(p.nv)+'</div></div>'; }).join('');
+    document.getElementById('fixOverlay').classList.add('show');
+  };
+  window.closeFix=function(){ document.getElementById('fixOverlay').classList.remove('show'); pendingFix=[]; };
+  window.applyFix=function(){
+    if(pendingFix.length){ snapshot(); pendingFix.forEach(function(p){ for(var i=0;i<entries.length;i++){ if(entries[i].id===p.id){ entries[i].text=p.nv; entries[i].updated=Date.now(); break; } } }); saveEntries(); renderList(); renderLive(); toast("Corrected ✓ ("+pendingFix.length+") · ↶ Undo to revert"); }
+    document.getElementById('fixOverlay').classList.remove('show'); pendingFix=[];
+  };
   window.undo=function(){ if(!prevSnapshot){ toast("Nothing to undo"); return; } entries=JSON.parse(prevSnapshot); prevSnapshot=null; saveEntries(); renderLive(); renderList(); renderConsol(); updateUndo(); toast("Undone ↶"); };
 
   /* ---------- views ---------- */
