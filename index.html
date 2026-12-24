@@ -495,6 +495,7 @@
     {ch:"Later life", en:"A message you would give to the coming generations?", q:"വരുംതലമുറയ്ക്ക് നൽകാൻ താങ്കളുടെ ഒരു സന്ദേശം എന്താണ്?", hint:"കുറച്ച് വാക്കുകൾ · താങ്കളുടെ ആഗ്രഹം"}
   ];
   var qi=0, freeChapter="Other", followup=null, pendingFollow=false, followupSeq=0, followDepth=0;
+  var appEntered=false;
   var FOLLOW_MAX=3;
 
   var draftEl=document.getElementById('draft');
@@ -923,7 +924,7 @@
   }
   window.stopSpeak=function(){ if(synth){ try{ synth.cancel(); }catch(e){} } };
   function curQ(){ return followup?{q:followup.q,en:followup.en}:(QUESTIONS[qi]||QUESTIONS[0]); }
-  function speakQuestion(){ if((settings.speakQ||"on")==="off" || !synth || recognizing) return; var q=curQ(); sayQ(q.q, q.en); }
+  function speakQuestion(){ if(!appEntered) return; if((settings.speakQ||"on")==="off" || !synth || recognizing) return; var q=curQ(); sayQ(q.q, q.en); }
   window.replayQuestion=function(){ if(!synth){ toast("Voice not supported in this browser"); return; } var q=curQ(); sayQ(q.q, q.en); toast("Reading the question…"); };
   window.listenConsol=function(){ sayText(plainText()); };
   window.listenProse=function(){ sayText(proseText); };
@@ -1116,6 +1117,7 @@
   loadSettings(); load(); applySettings(); applyGuidedUI(); renderLive(); updateUndo();
   showWelcome();
   window.enterApp=function(){
+    appEntered=true;
     var l=document.getElementById('landing');
     if(l){ l.classList.add('hide'); setTimeout(function(){ l.style.display='none'; }, 480); }
     showView('write');
