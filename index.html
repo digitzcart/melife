@@ -450,6 +450,7 @@
         <div class="setlbl">Google Gemini key <b>(FREE)</b><span>aistudio.google.com/apikey</span></div>
         <input id="setGemkey" type="password" placeholder="AIza..." autocomplete="off" onchange="setSetting('gemkey',this.value)">
       </div>
+      <div class="note" style="margin-top:0; color:#8a4a2a"><b>⚠ Important:</b> the key is saved only on <b>this website</b> and this browser. Enter it on the <b>live site</b> (digitzcart.github.io/melife) — not in the Claude preview, where it can't connect. After pasting, tap outside the box, then Test.</div>
       <div class="setrow">
         <div class="setlbl">Gemini model<span>e.g. gemini-2.5-flash</span></div>
         <input id="setGemModel" type="text" placeholder="gemini-2.5-flash" onchange="setSetting('gemmodel',this.value)">
@@ -763,15 +764,22 @@
     toast("Downloaded melife-ready.html — host this file ✓");
   };
   window.testAI=async function(){
+    // save whatever is currently typed, in case onchange hasn't fired
+    var gkEl=document.getElementById('setGemkey'); if(gkEl && gkEl.value.trim()) setSetting('gemkey', gkEl.value.trim());
+    var gmEl=document.getElementById('setGemModel'); if(gmEl && gmEl.value.trim()) setSetting('gemmodel', gmEl.value.trim());
     var el=document.getElementById('aiTestResult'); if(el){ el.style.display='block'; el.textContent="Testing… please wait."; }
+    if(!(effGemKey()||effAnthKey()||effKey()) && !window.claude){
+      if(el) el.textContent="No AI key found here. Paste your Gemini key (it starts with AIza) in the box above, then tap Test again. Note: a key is saved only on THIS website — add it on the live site (https://digitzcart.github.io/melife/), not inside the Claude preview.";
+      return;
+    }
     var prompt="Reply in one short line in Malayalam to confirm you are working.";
     try{
       var out=null, via="";
       if(effGemKey()){ via="Google Gemini (free)"; out=await geminiChat(prompt); }
       else if(effAnthKey()){ via="Anthropic (Claude)"; out=await anthropicChat(prompt); }
       else if(effKey()){ via="OpenAI (ChatGPT)"; out=await openaiChat(prompt); }
-      else { via="free service / Claude"; out=await aiText(prompt,"default"); }
-      if(el) el.textContent = (out&&out.trim()) ? ("✓ Working via "+via+":  "+out.trim().slice(0,140)) : ("No reply from "+via+".");
+      else { via="Claude"; out=await aiText(prompt,"default"); }
+      if(el) el.textContent = (out&&out.trim()) ? ("✓ Working via "+via+":  "+out.trim().slice(0,140)) : ("No reply from "+via+". Add a Gemini key (AIza…) above and test again.");
     }catch(e){
       var msg=(e&&e.message)||"error";
       if(/fetch/i.test(msg) && (window.claude || window.top!==window.self)){
