@@ -815,35 +815,57 @@
   function memQuery(){
     if(followup && followup.topic) return followup.topic;
     var ch=(typeof currentChapter==='function')?currentChapter():"Other";
-    var map={Childhood:"kerala village old house", School:"old indian school classroom", College:"indian college campus vintage", Work:"old dubai city 1970s", "Marriage & Family":"indian wedding traditional", Children:"indian family children", Reflections:"elderly indian man portrait", "Later life":"grandfather grandchild india", Other:"old kerala memories"};
-    return map[ch]||"old memories india";
+    var map={Childhood:"Kerala village", School:"school India", College:"university India", Work:"Dubai Creek old", "Marriage & Family":"Indian wedding", Children:"children India", Reflections:"Kerala landscape", "Later life":"Kerala", Other:"Kerala"};
+    return map[ch]||"Kerala";
+  }
+  async function fromCommons(q){
+    var u="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=10&gsrsearch="+encodeURIComponent(q+" filetype:bitmap")+"&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=440";
+    var r=await fetch(u); if(!r.ok) throw 0;
+    var j=await r.json(); var pages=(j.query&&j.query.pages)||{}; var out=[];
+    Object.keys(pages).forEach(function(k){
+      var p=pages[k], ii=p.imageinfo&&p.imageinfo[0]; if(!ii||!ii.thumburl) return;
+      var m=ii.extmetadata||{};
+      var who=((m.Artist&&m.Artist.value)||"").replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim().slice(0,40);
+      var lic=((m.LicenseShortName&&m.LicenseShortName.value)||"").trim();
+      out.push({url:ii.thumburl, title:(p.title||"").replace(/^File:/,'').replace(/\.[a-z0-9]+$/i,'').slice(0,46), creator:who, license:lic, order:p.index||0});
+    });
+    out.sort(function(a,b){return a.order-b.order;});
+    return out.slice(0,4);
+  }
+  async function fromOpenverse(q){
+    var r=await fetch("https://api.openverse.org/v1/images/?q="+encodeURIComponent(q)+"&page_size=6&mature=false",{headers:{Accept:"application/json"}});
+    if(!r.ok) throw 0; var j=await r.json();
+    return (j.results||[]).filter(function(x){return x.thumbnail||x.url;}).slice(0,4).map(function(x){
+      return {url:x.thumbnail||x.url, creator:x.creator||"", license:(x.license||"").toUpperCase(), title:x.title||""};
+    });
   }
   async function fetchWebPhotos(q){
     if(!q) return [];
     if(webCache[q]) return webCache[q];
-    try{
-      var r=await fetch("https://api.openverse.org/v1/images/?q="+encodeURIComponent(q)+"&page_size=6&mature=false",{headers:{Accept:"application/json"}});
-      if(!r.ok) throw 0;
-      var j=await r.json();
-      var out=(j.results||[]).filter(function(x){return x.thumbnail||x.url;}).slice(0,4).map(function(x){
-        return {url:x.thumbnail||x.url, creator:x.creator||"", license:(x.license||"").toUpperCase(), title:x.title||""};
-      });
-      webCache[q]=out; return out;
-    }catch(e){ return []; }
+    var out=[];
+    try{ out=await fromCommons(q); }catch(e){ out=[]; }
+    if(!out.length){ try{ out=await fromOpenverse(q); }catch(e){ out=[]; } }
+    if(out.length) webCache[q]=out;
+    return out;
   }
   function loadWebPhotos(){
     var el=document.getElementById('memStrip'); if(!el) return;
-    if(!navigator.onLine) return;
     var myTok=++memToken, q=memQuery();
+    var add=el.querySelector('.memadd');
+    var hint=document.createElement('label'); hint.className='memcard memadd webloading';
+    hint.innerHTML='<div class="addinner">🔍<span>Finding photos…<br>ഫോട്ടോ തിരയുന്നു…</span></div>';
+    if(add) add.insertAdjacentElement('beforebegin',hint);
+    function clearHint(){ if(hint&&hint.parentNode) hint.parentNode.removeChild(hint); }
     fetchWebPhotos(q).then(function(list){
+      clearHint();
       if(myTok!==memToken || !list.length) return;
-      var add=el.querySelector('.memadd'), frag='';
+      var a2=el.querySelector('.memadd'), frag='';
       list.forEach(function(w){
-        var cred=(w.creator?("© "+w.creator+" · "):"")+(w.license?("CC "+w.license):"Web");
+        var cred=(w.creator?("© "+w.creator+" · "):"")+(w.license||"Wikimedia Commons");
         frag+='<div class="memcard webcard"><span class="webbadge">🌐 web</span><img src="'+w.url+'" alt="" loading="lazy" onerror="var c=this.closest(\'.memcard\'); if(c) c.style.display=\'none\'"><div class="memcap"><div class="ml">'+esc(w.title||q)+'</div><div class="en">'+esc(cred)+'</div></div></div>';
       });
-      if(add) add.insertAdjacentHTML('beforebegin',frag); else el.insertAdjacentHTML('beforeend',frag);
-    });
+      if(a2) a2.insertAdjacentHTML('beforebegin',frag); else el.insertAdjacentHTML('beforeend',frag);
+    }).catch(clearHint);
   }
   var USERPH=[];
   function loadUserPhotos(){ try{ USERPH=JSON.parse(localStorage.getItem('bio_photos_v1'))||[]; }catch(e){ USERPH=[]; } }
