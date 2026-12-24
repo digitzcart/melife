@@ -749,6 +749,14 @@
     if(box) box.style.display = hasBuiltin ? 'none' : 'block';
   }
 
+  var LFI=0;
+  var LOCALFOLLOW=[
+    {ml:"അതിനെക്കുറിച്ച് കുറച്ചുകൂടി പറയാമോ — അന്ന് ആരൊക്കെ കൂടെയുണ്ടായിരുന്നു?", en:"Can you tell a little more — who was with you then?"},
+    {ml:"അത് ഏത് വർഷമായിരുന്നു, അല്ലെങ്കിൽ അന്ന് താങ്കൾക്ക് എത്ര വയസ്സായിരുന്നു?", en:"What year was that, or how old were you then?"},
+    {ml:"അത് എവിടെയായിരുന്നു നടന്നത്? ആ സ്ഥലം ഒന്ന് വിവരിക്കാമോ?", en:"Where did it happen? Can you describe the place?"},
+    {ml:"ആ നിമിഷം താങ്കൾക്ക് എന്ത് തോന്നി?", en:"How did you feel in that moment?"},
+    {ml:"അതിനുശേഷം എന്താണ് സംഭവിച്ചത്?", en:"And what happened after that?"}
+  ];
   async function requestFollowup(askedQ, answerText, chapter, depth){
     followDepth=depth||1;
     var mySeq=++followupSeq;
@@ -764,12 +772,16 @@
     var out;
     try{ out=await aiText(p,"default"); }catch(e){ out=null; }
     if(mySeq!==followupSeq) return;
-    if(out==null){ pendingFollow=false; followDepth=0; renderQ(); speakQuestion(); return; }
-    var obj=null;
-    try{ obj=JSON.parse((out||"").trim()); }catch(e){ var m=(out||"").match(/\{[\s\S]*\}/); if(m){ try{ obj=JSON.parse(m[0]); }catch(_){} } }
     pendingFollow=false;
-    if(obj && obj.ml && draftEl.value.trim()===""){ followup={ch:chapter||"Other", q:obj.ml, en:obj.en||"", topic:(obj.topic||"").trim()}; }
-    else followDepth=0;
+    var obj=null;
+    if(out){ try{ obj=JSON.parse(out.trim()); }catch(e){ var m=out.match(/\{[\s\S]*\}/); if(m){ try{ obj=JSON.parse(m[0]); }catch(_){} } } }
+    if(obj && obj.ml && draftEl.value.trim()===""){
+      followup={ch:chapter||"Other", q:obj.ml, en:obj.en||"", topic:(obj.topic||"").trim()};
+    } else if(draftEl.value.trim()==="" && (depth||1)===1){
+      // AI unavailable/unparseable → still dig into the SAME answer with a gentle generic follow-up (never jump to a new preset question)
+      var lf=LOCALFOLLOW[LFI++ % LOCALFOLLOW.length];
+      followup={ch:chapter||"Other", q:lf.ml, en:lf.en, topic:""};
+    } else { followDepth=0; }
     renderQ(); speakQuestion();
   }
   function applyGuidedUI(){
