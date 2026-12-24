@@ -103,6 +103,8 @@
   .bub.ai{align-self:flex-start; background:#fbe7ef; color:#3a2630; border-bottom-left-radius:5px}
   .bub.me{align-self:flex-end; background:#e4f0d8; color:#2f3a22; border-bottom-right-radius:5px}
   .savedtag{align-self:flex-end; font-size:.72rem; font-weight:700; color:var(--accent2); margin:-5px 4px 0}
+  .redotag{align-self:flex-start; font-size:.74rem; margin:-4px 4px 2px}
+  .savedtag a, .redotag a{color:var(--accent); text-decoration:none; font-weight:700}
   .talkmic{width:100%; border:none; border-radius:16px; background:var(--accent2); color:#fff; font-size:1.22rem; font-weight:800; padding:17px; font-family:inherit; cursor:pointer; box-shadow:var(--shadow); margin-top:14px}
   .talkmic.rec{background:var(--danger); animation:pulse 1.3s infinite}
   .talkrow{display:flex; gap:8px; margin-top:10px}
@@ -1039,13 +1041,38 @@
   function companionRoleML(){ return companionGender==='male' ? "കൂട്ടുകാരൻ" : "കൂട്ടുകാരി"; }
   function renderTalk(){
     var el=document.getElementById('talkLog'); if(!el) return;
-    var h='';
-    talkHistory.forEach(function(m){
+    var h='', lastAi=-1;
+    talkHistory.forEach(function(m,i){ if(m.role==='ai' && m.text!=="…") lastAi=i; });
+    talkHistory.forEach(function(m,i){
       h+='<div class="bub '+(m.role==='me'?'me':'ai')+'">'+esc(m.text)+'</div>';
-      if(m.role==='me' && m.saved) h+='<div class="savedtag">📌 കഥയിലേക്ക് ചേർത്തു ✓</div>';
+      if(m.role==='me' && m.saved) h+='<div class="savedtag">📌 കഥയിൽ ചേർത്തു ✓ · <a href="#" onclick="return editSavedMemory('+i+')">✏️ തിരുത്തുക</a></div>';
+      if(i===lastAi && !talkBusy) h+='<div class="redotag"><a href="#" onclick="return redoReply()">🔄 വേറെ രീതിയിൽ പറയൂ · Say it again</a></div>';
     });
     el.innerHTML=h; el.scrollTop=el.scrollHeight;
   }
+  window.editSavedMemory=function(i){
+    var m=talkHistory[i]; if(!m||!m.savedId) return false;
+    uiPrompt("ഈ ഓർമ തിരുത്തുക (ശൂന്യമാക്കിയാൽ നീക്കും) · Edit this memory (empty = remove):", m.savedText||"").then(function(nv){
+      if(nv===null) return;
+      nv=(nv||"").trim();
+      var idx=-1; for(var k=0;k<entries.length;k++){ if(entries[k].id===m.savedId){ idx=k; break; } }
+      if(nv===""){ if(idx>=0){ snapshot(); entries.splice(idx,1); } m.saved=false; m.savedId=null; m.savedText=""; toast("ഓർമ നീക്കി"); }
+      else { if(idx>=0){ entries[idx].text=nv; entries[idx].updated=Date.now(); } m.savedText=nv; toast("തിരുത്തി ✓"); }
+      saveEntries(); renderTalk();
+      var lv=document.getElementById('view-list'); if(lv && lv.classList.contains('active')) renderList();
+    });
+    return false;
+  };
+  window.redoReply=async function(){
+    if(talkBusy) return false;
+    var lastAi=-1; talkHistory.forEach(function(m,i){ if(m.role==='ai' && m.text!=="…") lastAi=i; });
+    if(lastAi<0) return false;
+    talkBusy=true; var prev=talkHistory[lastAi].text; talkHistory[lastAi].text="…"; renderTalk();
+    var obj=await companionTurn();
+    talkHistory[lastAi].text=(obj&&obj.reply)?obj.reply:prev;
+    renderTalk(); try{ sayText(talkHistory[lastAi].text, companionGender); }catch(e){}
+    talkBusy=false; return false;
+  };
   function validChapter(c){ var L=["Childhood","School","College","Work","Marriage & Family","Children","Reflections","Later life","Other"]; return L.indexOf(c)>=0?c:"Other"; }
   function talkGreet(){
     if(talkHistory.length){ renderTalk(); return; }
@@ -1064,10 +1091,11 @@
     talkHistory.push({role:'ai', text:obj.reply}); renderTalk();
     try{ sayText(obj.reply, companionGender); }catch(e){}
     if(obj.memory){
-      var now=Date.now();
-      entries.push({id:now+"_"+Math.random().toString(36).slice(2,7), text:obj.memory, chapter:validChapter(obj.chapter), prompt:"(from a chat)", created:now, updated:now});
+      var now=Date.now(), eid=now+"_"+Math.random().toString(36).slice(2,7);
+      entries.push({id:eid, text:obj.memory, chapter:validChapter(obj.chapter), prompt:"(from a chat)", created:now, updated:now});
       saveEntries();
-      if(talkHistory[myIdx]) talkHistory[myIdx].saved=true; renderTalk();
+      if(talkHistory[myIdx]){ talkHistory[myIdx].saved=true; talkHistory[myIdx].savedId=eid; talkHistory[myIdx].savedText=obj.memory; }
+      renderTalk();
       try{ toast("ഓർമ കഥയിലേക്ക് ചേർത്തു ✓"); }catch(e){}
     }
     talkBusy=false;
