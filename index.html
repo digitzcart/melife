@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="14";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="15";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -269,7 +269,7 @@
         <b id="sophiaName">Sophia</b>
         <button type="button" class="landing-hear" onclick="hearWelcome()">🔊 കേൾക്കാം · Hear</button>
       </div>
-      <span><b>ℹ️ Please note:</b> My biography is stored on this phone. I am responsible for backing it up to my personal Drive (Google Drive / OneDrive) for safety.</span>
+      <span><b>ℹ️ A little note from me:</b> Your life story is saved on this phone. Keeping a backup copy on your own Drive (Google Drive / OneDrive) for safety is your responsibility.</span>
     </div>
     <label class="landing-ack">
       <input type="checkbox" id="ackBox" onchange="ackChg()">
@@ -1144,7 +1144,7 @@
   };
   window.hearWelcome=function(){
     var ai=document.getElementById('assistName'); var nm=(ai && ai.value.trim()) || (settings.assistant||"") || "സോഫിയ";
-    var t="നമസ്കാരം! ഞാൻ "+nm+", താങ്കളുടെ വെർച്വൽ അസിസ്റ്റൻ്റ്. താങ്കളുടെ ജീവിതകഥ ഈ ഫോണിൽ തന്നെ സൂക്ഷിക്കും. സുരക്ഷയ്ക്കായി അത് ഇടയ്ക്ക് താങ്കളുടെ ഗൂഗിൾ ഡ്രൈവിൽ ബാക്കപ്പ് ചെയ്യണം. മനസ്സിലായെങ്കിൽ താഴെയുള്ള ചെറിയ ബോക്സിൽ ടിക്ക് ചെയ്ത്, 'Begin' അമർത്തൂ. നമുക്ക് തുടങ്ങാം!";
+    var t="നമസ്കാരം! ഞാൻ "+nm+", താങ്കളുടെ വെർച്വൽ അസിസ്റ്റൻ്റ്. താങ്കളുടെ ജീവിതകഥ ഈ ഫോണിൽ തന്നെയാണ് സൂക്ഷിക്കുന്നത്. സുരക്ഷയ്ക്കായി അത് ഇടയ്ക്ക് താങ്കളുടെ സ്വന്തം ഗൂഗിൾ ഡ്രൈവിൽ ബാക്കപ്പ് ചെയ്ത് വെക്കേണ്ടത് താങ്കളുടെ ഉത്തരവാദിത്തമാണ്. ഇത് മനസ്സിലായെങ്കിൽ താഴെയുള്ള ചെറിയ ബോക്സിൽ ടിക്ക് ചെയ്ത്, 'Begin' അമർത്തൂ. നമുക്ക് തുടങ്ങാം!";
     try{ sayText(t, 'female'); }catch(e){}
   };
   function commitNow(){
