@@ -14,6 +14,28 @@ export default {
       "Access-Control-Allow-Headers": "Content-Type",
     };
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+
+    // Health check (diagnostics): GET ...?health=melife  — reports key presence and a live Claude test.
+    if (request.method === "GET") {
+      const u = new URL(request.url);
+      if (u.searchParams.get("health") === "melife") {
+        let claude = "not-tested";
+        if (env.ANTHROPIC_KEY) {
+          try {
+            const r = await fetch("https://api.anthropic.com/v1/messages", {
+              method: "POST",
+              headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_KEY, "anthropic-version": "2023-06-01" },
+              body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 16, messages: [{ role: "user", content: "Say OK" }] }),
+            });
+            const t = await r.text();
+            claude = "HTTP " + r.status + " :: " + t.slice(0, 400);
+          } catch (e) { claude = "fetch-error: " + (e.message || e); }
+        }
+        return new Response(JSON.stringify({ anthropicKey: !!env.ANTHROPIC_KEY, geminiKey: !!env.GEMINI_KEY, claudeTest: claude }, null, 2),
+          { headers: { ...cors, "Content-Type": "application/json" } });
+      }
+      return new Response("POST only", { status: 405, headers: cors });
+    }
     if (request.method !== "POST")
       return new Response("POST only", { status: 405, headers: cors });
 
