@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="17";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="18";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -175,6 +175,11 @@
   #sophiaName{font-size:1.05rem}
   .landing-hear{margin-left:auto; background:#fff; color:var(--accent); border:none; border-radius:20px; padding:8px 15px; font-size:.85rem; font-weight:800; font-family:inherit; cursor:pointer}
   .landing-hear:active{transform:scale(.96)}
+  .lv-label{font-size:.88rem; font-weight:700; margin:12px 0 8px}
+  .landing-voice{display:flex; gap:10px}
+  .lvbtn{flex:1; background:rgba(255,255,255,.18); color:#fff; border:2px solid rgba(255,255,255,.4); border-radius:12px; padding:12px 6px; font-size:.95rem; font-weight:700; font-family:inherit; cursor:pointer}
+  .lvbtn.active{background:#fff; color:var(--accent); border-color:#fff}
+  .lvbtn:active{transform:scale(.97)}
   .landing-btn:disabled{opacity:.45; cursor:not-allowed}
   .qtop{display:flex; justify-content:space-between; align-items:center; margin-bottom:6px}
   .qchap{background:var(--accent2); color:#fff; font-size:.75rem; font-weight:700; padding:3px 11px; border-radius:20px}
@@ -263,6 +268,11 @@
     <div class="landing-assist">
       <label for="assistName">🤝 Give your helper a name · നിങ്ങളുടെ സഹായിക്ക് ഒരു പേര് കൊടുക്കൂ</label>
       <input id="assistName" type="text" maxlength="20" placeholder="e.g., Sophia / സോഫിയ" oninput="syncBeginLabel()">
+      <div class="lv-label">🔊 Voice · ശബ്ദം</div>
+      <div class="landing-voice">
+        <button type="button" id="lvFemale" class="lvbtn active" onclick="setLandingVoice('female')">👩 സ്ത്രീ · Female</button>
+        <button type="button" id="lvMale" class="lvbtn" onclick="setLandingVoice('male')">👨 പുരുഷ · Male</button>
+      </div>
     </div>
     <div class="landing-assist" id="sophiaIntro">
       <div class="sophia-row">
@@ -1138,6 +1148,13 @@
     }
   };
   window.ackChg=function(){ var b=document.getElementById('beginBtn'), c=document.getElementById('ackBox'); if(b) b.disabled=!(c&&c.checked); };
+  var landingVoice='female';
+  window.setLandingVoice=function(g){
+    landingVoice=(g==='male')?'male':'female';
+    var f=document.getElementById('lvFemale'), m=document.getElementById('lvMale');
+    if(f) f.classList.toggle('active',landingVoice==='female');
+    if(m) m.classList.toggle('active',landingVoice==='male');
+  };
   window.syncBeginLabel=function(){
     var ai=document.getElementById('assistName'); var nm=(ai && ai.value.trim()) || (settings.assistant||"") || "Sophia";
     var bn=document.getElementById('beginName'); if(bn) bn.textContent=nm;
@@ -1695,11 +1712,12 @@
   /* ---------- boot ---------- */
   loadSettings(); load(); applySettings(); applyGuidedUI(); renderLive(); updateUndo(); loadUserPhotos(); loadCompanion(); renderMem();
   (function(){ var vl=document.getElementById('verLabel'); if(vl) vl.textContent="v"+(window.APP_BUILD||"1"); })();
-  (function(){ var ai=document.getElementById('assistName'); if(ai && !ai.value) ai.value=settings.assistant||""; try{ syncBeginLabel(); }catch(e){} })();
+  (function(){ var ai=document.getElementById('assistName'); if(ai && !ai.value) ai.value=settings.assistant||""; try{ syncBeginLabel(); }catch(e){} try{ setLandingVoice(companionGender||'female'); }catch(e){} })();
   showWelcome();
   window.enterApp=function(){
     var c=document.getElementById('ackBox'); if(c && !c.checked){ try{toast("Please tick the box to continue");}catch(e){} return; }
     var an=document.getElementById('assistName'); if(an){ settings.assistant=(an.value||"").trim(); saveSettings(); }
+    companionGender=landingVoice; try{ localStorage.setItem('bio_companion',companionGender); }catch(e){}
     appEntered=true;
     var l=document.getElementById('landing');
     if(l){ l.classList.add('hide'); setTimeout(function(){ l.style.display='none'; }, 480); }
