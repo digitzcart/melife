@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="22";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="23";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -181,6 +181,8 @@
   .lvbtn.active{background:#fff; border-color:#fff; opacity:1; box-shadow:0 0 0 3px rgba(255,255,255,.35)}
   .lvbtn:active{transform:scale(.95)}
   .landing-btn:disabled{opacity:.45; cursor:not-allowed}
+  .landing-need{font-size:.82rem; opacity:.9; margin-top:10px; min-height:1em}
+  .landing-need.ok{display:none}
   .qtop{display:flex; justify-content:space-between; align-items:center; margin-bottom:6px}
   .qchap{background:var(--accent2); color:#fff; font-size:.75rem; font-weight:700; padding:3px 11px; border-radius:20px}
   .qfree{border:1px solid #cfe0b0; background:#fff; color:#4f6327; border-radius:9px; padding:6px 10px; font-size:.8rem; font-family:inherit; cursor:pointer}
@@ -269,7 +271,7 @@
       <input id="assistName" type="text" maxlength="20" placeholder="e.g., Sophia" oninput="syncBeginLabel()">
       <div class="landing-voice">
         <span class="lv-label">🔊 Voice</span>
-        <button type="button" id="lvFemale" class="lvbtn active" onclick="setLandingVoice('female')" title="Female voice">👩</button>
+        <button type="button" id="lvFemale" class="lvbtn" onclick="setLandingVoice('female')" title="Female voice">👩</button>
         <button type="button" id="lvMale" class="lvbtn" onclick="setLandingVoice('male')" title="Male voice">👨</button>
       </div>
     </div>
@@ -285,7 +287,8 @@
       <input type="checkbox" id="ackBox" onchange="ackChg()">
       <span>✓ I understand</span>
     </label>
-    <button class="landing-btn" id="beginBtn" onclick="enterApp()" disabled>▶ Begin with <span id="beginName">Sophia</span></button>
+    <button class="landing-btn" id="beginBtn" onclick="enterApp()" disabled>▶ Begin</button>
+    <div class="landing-need" id="beginNeed">Please add a name, pick a voice, and tick the box to begin.</div>
     <div class="landing-sub">Tell your story — slowly, one sentence at a time.</div>
     <div class="landing-ver" id="verLabel">v1</div>
   </div>
@@ -604,7 +607,7 @@
   var LS_ENTRIES="bio_entries_v1", LS_DRAFT="bio_draft_v1";
   var entries=[], recognizing=false, recog=null, baseText="";
   var commitTimer=null, IDLE_MS=4000, prevSnapshot=null;
-  var settings={pause:4000, lang:"ml-IN", fontSize:"large", theme:"warm", name:"My Life Story", assistant:"സോഫിയ", guided:true, speakQ:"on", voice:"female", aikey:"", aimodel:"gpt-4o", anthkey:"", anthmodel:"claude-3-5-haiku-latest", gemkey:"", gemmodel:"gemini-2.5-flash"};
+  var settings={pause:4000, lang:"ml-IN", fontSize:"large", theme:"warm", name:"My Life Story", assistant:"", guided:true, speakQ:"on", voice:"female", aikey:"", aimodel:"gpt-4o", anthkey:"", anthmodel:"claude-3-5-haiku-latest", gemkey:"", gemmodel:"gemini-2.5-flash"};
 
   var CHAPTERS=["Childhood","School","College","Work","Marriage & Family","Children","Reflections","Later life","Other"];
   var QUESTIONS=[
@@ -1146,18 +1149,36 @@
       toast(trimmed ? "Storage is full — some photos not added" : (added?("Photo added ✓ ("+added+")"):"No photo added"));
     }
   };
-  window.ackChg=function(){ var b=document.getElementById('beginBtn'), c=document.getElementById('ackBox'); if(b) b.disabled=!(c&&c.checked); };
-  var landingVoice='female';
+  window.ackChg=function(){ validateBegin(); };
+  var landingVoice=null;
   window.setLandingVoice=function(g){
     landingVoice=(g==='male')?'male':'female';
     var f=document.getElementById('lvFemale'), m=document.getElementById('lvMale');
     if(f) f.classList.toggle('active',landingVoice==='female');
     if(m) m.classList.toggle('active',landingVoice==='male');
+    validateBegin();
   };
+  function validateBegin(){
+    var ai=document.getElementById('assistName'); var nameOk=!!(ai && ai.value.trim().length>0);
+    var c=document.getElementById('ackBox'); var ackOk=!!(c && c.checked);
+    var voiceOk=!!landingVoice;
+    var ok=nameOk && voiceOk && ackOk;
+    var b=document.getElementById('beginBtn'); if(b) b.disabled=!ok;
+    var need=document.getElementById('beginNeed');
+    if(need){
+      if(ok){ need.classList.add('ok'); }
+      else {
+        need.classList.remove('ok');
+        var miss=[]; if(!nameOk) miss.push("a name"); if(!voiceOk) miss.push("a voice"); if(!ackOk) miss.push("tick the box");
+        need.textContent="Please add "+miss.join(", ")+" to begin.";
+      }
+    }
+  }
   window.syncBeginLabel=function(){
-    var ai=document.getElementById('assistName'); var nm=(ai && ai.value.trim()) || (settings.assistant||"") || "Sophia";
-    var bn=document.getElementById('beginName'); if(bn) bn.textContent=nm;
-    var sn=document.getElementById('sophiaName'); if(sn) sn.textContent=nm;
+    var ai=document.getElementById('assistName'); var nm=(ai && ai.value.trim())||"";
+    var b=document.getElementById('beginBtn'); if(b) b.textContent=nm?("▶ Begin with "+nm):"▶ Begin";
+    var sn=document.getElementById('sophiaName'); if(sn) sn.textContent=nm||"Sophia";
+    validateBegin();
   };
   window.hearWelcome=function(){
     var ai=document.getElementById('assistName'); var nm=(ai && ai.value.trim()) || (settings.assistant||"") || "സോഫിയ";
@@ -1725,11 +1746,14 @@
   /* ---------- boot ---------- */
   loadSettings(); load(); applySettings(); applyGuidedUI(); renderLive(); updateUndo(); loadUserPhotos(); loadCompanion(); renderMem();
   (function(){ var vl=document.getElementById('verLabel'); if(vl) vl.textContent="v"+(window.APP_BUILD||"1"); })();
-  (function(){ var ai=document.getElementById('assistName'); if(ai && !ai.value) ai.value=settings.assistant||""; try{ syncBeginLabel(); }catch(e){} try{ setLandingVoice(companionGender||'female'); }catch(e){} })();
+  (function(){ var ai=document.getElementById('assistName'); if(ai && !ai.value) ai.value=settings.assistant||""; try{ if(companionGender) setLandingVoice(companionGender); }catch(e){} try{ syncBeginLabel(); }catch(e){} })();
   showWelcome();
   window.enterApp=function(){
+    var an=document.getElementById('assistName'); var nameVal=(an&&an.value||"").trim();
+    if(!nameVal){ try{toast("Please give your assistant a name");}catch(e){} return; }
+    if(!landingVoice){ try{toast("Please choose a voice (👩 or 👨)");}catch(e){} return; }
     var c=document.getElementById('ackBox'); if(c && !c.checked){ try{toast("Please tick the box to continue");}catch(e){} return; }
-    var an=document.getElementById('assistName'); if(an){ settings.assistant=(an.value||"").trim(); saveSettings(); }
+    settings.assistant=nameVal; saveSettings();
     companionGender=landingVoice; try{ localStorage.setItem('bio_companion',companionGender); }catch(e){}
     appEntered=true;
     var l=document.getElementById('landing');
