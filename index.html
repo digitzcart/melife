@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="9";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="10";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -1252,6 +1252,12 @@
     var obj=null;
     try{ obj=await companionTurn(); }catch(e){ obj=null; }
     if(!obj) obj={reply:"", memory:"", chapter:"Other"};
+    // Safety net: if he is correcting the companion / asking why it changed the question,
+    // don't save that turn as a biography memory — it is directed AT the AI.
+    try{ var _t=text||"";
+      var _meta=/(വേറെ|വീണ്ടും)[\s\S]{0,14}ചോദി/.test(_t)||/ചോദി[\s\S]{0,14}(വേറെ|വീണ്ടും)/.test(_t)||/മനസ(്സ)?ിലായില്ല|കേട്ടില്ല|അതല്ല[\s\S]{0,16}ചോദി/.test(_t)||/(why)[\s\S]{0,20}(ask|asking)/i.test(_t)||/(not what|did(n't| not) (hear|understand|listen)|already (told|said))/i.test(_t);
+      if(_meta) obj.memory="";
+    }catch(e){}
     var reply=(obj.reply&&obj.reply.trim())?obj.reply.trim():"ക്ഷമിക്കണം, ഇപ്പോൾ മറുപടി പറയാൻ കഴിഞ്ഞില്ല. ഒന്നുകൂടി പറയാമോ? (internet ഉണ്ടോ എന്ന് നോക്കൂ.)";
     talkHistory[aiIdx].text=reply; renderTalk();
     try{ sayText(reply, companionGender); }catch(e){}
@@ -1274,9 +1280,11 @@
       "- Never write broken, literal, word-by-word or machine-translated Malayalam, and never use wrong word order. Use correct verb endings and sandhi. Keep sentences short and simple.\n"+
       "- ALWAYS address him respectfully as 'താങ്കൾ' (താങ്കളുടെ / താങ്കളെ / താങ്കൾക്ക്). NEVER use the informal 'നീ / നിന്റെ / നിന്നെ / നിനക്ക്' — he is a respected elder.\n"+
       "- Sound like a REAL, warm human having a relaxed chat — natural everyday spoken Malayalam, the way people actually talk, NOT formal, bookish, scripted or robotic. React genuinely and naturally, with a short word like 'ആഹ്', 'ശരിക്കോ?', 'അതെയോ', 'കൊള്ളാമല്ലോ', 'സമ്മതിച്ചു' when it fits. Vary your wording; never sound like a form or a machine.\n"+
+      "STAY ON HIS ANSWER (very important): Read his LAST message carefully and respond to THAT. When you ask anything, it MUST be a natural follow-up that builds on what he JUST said — first acknowledge his answer, then ask for ONE more detail about the SAME thing (a name, a place, a year, who was there, how it felt). NEVER ignore his answer, and never jump to an unrelated new topic while he is still talking about something.\n"+
+      "IF HE CORRECTS YOU: If his last message shows he feels misunderstood, or points out that you did not listen, repeated or changed the question, or asks why you are asking something else (for example 'ഞാൻ അങ്ങനെയല്ലേ പറഞ്ഞത്', 'അതല്ല ഞാൻ ചോദിച്ചത്', 'why are you asking again', 'that is not what I said') — do NOT defend yourself and do NOT ask a brand-new unrelated question. Warmly say sorry, briefly show you heard his earlier answer, and gently invite him to explain it a little more in his own words, giving him the chance to make it clear. In THIS case MEMORY must be exactly NONE.\n"+
       "YOUR TURN has two parts:\n"+
-      "1) MESSAGE: a warm reply of 1-3 short sentences (good to read aloud). Keep a friendly but RESPECTFUL distance — like a polite, kind acquaintance, NOT an intimate or clingy friend. Do not be overly affectionate or emotionally intense, do not use pet names, and do not pry into private, personal or sensitive matters. Only sometimes end with ONE light, general question (not every reply needs a question, and never a prying one). Talk about everyday, pleasant things: the day, weather, food, memories of Kerala and old times, hobbies, small joys. Gently encourage good habits and staying in touch with family; never lecture. If he sounds lonely or sad, comfort him briefly and softly suggest calling family; if he seems unwell or in distress, gently suggest contacting family or a doctor. If he does not want to talk about something, respect that and change to a lighter topic.\n"+
-      "2) MEMORY: if his LAST message contains anything about his own life (a memory, fact, person, place, event, feeling, habit or opinion), write it as ONE clean first-person Malayalam sentence for his biography; otherwise write exactly NONE.\n"+
+      "1) MESSAGE: a warm reply of 1-3 short sentences (good to read aloud). Keep a friendly but RESPECTFUL distance — like a polite, kind acquaintance, NOT an intimate or clingy friend. Do not be overly affectionate or emotionally intense, do not use pet names, and do not pry into private, personal or sensitive matters. Only sometimes end with ONE light question, and when you do, make it a follow-up on what he just said (not every reply needs a question, and never a prying one). Talk about everyday, pleasant things: the day, weather, food, memories of Kerala and old times, hobbies, small joys. Gently encourage good habits and staying in touch with family; never lecture. If he sounds lonely or sad, comfort him briefly and softly suggest calling family; if he seems unwell or in distress, gently suggest contacting family or a doctor. If he does not want to talk about something, respect that and change to a lighter topic.\n"+
+      "2) MEMORY: if his LAST message FRESHLY shares something about his own life (a memory, fact, person, place, event, feeling, habit or opinion), write it as ONE clean first-person Malayalam sentence for his biography. If his last message is only a greeting, small talk, a question to you, or a complaint/correction about your questions, write exactly NONE.\n"+
       "CHAPTER must be one of: Childhood, School, College, Work, Marriage & Family, Children, Reflections, Later life, Other.\n"+
       "Reply in EXACTLY this format and nothing else:\nMESSAGE: <your Malayalam reply>\nMEMORY: <one Malayalam sentence, or NONE>\nCHAPTER: <one chapter name>";
     var convo=talkHistory.filter(function(m){return m.text!=="…";}).slice(-12).map(function(m){ return (m.role==='me'?"Person: ":"Companion: ")+m.text; }).join("\n");
