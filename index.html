@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="19";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="20";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -263,28 +263,27 @@
   <div class="landing-inner">
     <div class="landing-logo" id="landMic"></div>
     <div class="landing-name">Melife</div>
-    <div class="landing-ml" id="landML">ഓരോ ജീവിതവും ഒരു കഥയാണ്.</div>
-    <div class="landing-en" id="landEN">Every life is a story worth telling.</div>
+    <div class="landing-ml" id="landML">Every life is a story worth telling.</div>
     <div class="landing-assist">
-      <label for="assistName">🤝 Give your helper a name · നിങ്ങളുടെ സഹായിക്ക് ഒരു പേര് കൊടുക്കൂ</label>
-      <input id="assistName" type="text" maxlength="20" placeholder="e.g., Sophia / സോഫിയ" oninput="syncBeginLabel()">
+      <label for="assistName">🤝 Give your helper a name</label>
+      <input id="assistName" type="text" maxlength="20" placeholder="e.g., Sophia" oninput="syncBeginLabel()">
       <div class="landing-voice">
-        <span class="lv-label">🔊 Voice · ശബ്ദം</span>
-        <button type="button" id="lvFemale" class="lvbtn active" onclick="setLandingVoice('female')" title="Female voice · സ്ത്രീ ശബ്ദം">👩</button>
-        <button type="button" id="lvMale" class="lvbtn" onclick="setLandingVoice('male')" title="Male voice · പുരുഷ ശബ്ദം">👨</button>
+        <span class="lv-label">🔊 Voice</span>
+        <button type="button" id="lvFemale" class="lvbtn active" onclick="setLandingVoice('female')" title="Female voice">👩</button>
+        <button type="button" id="lvMale" class="lvbtn" onclick="setLandingVoice('male')" title="Male voice">👨</button>
       </div>
     </div>
     <div class="landing-assist" id="sophiaIntro">
       <div class="sophia-row">
         <span class="sophia-ava">🙋‍♀️</span>
         <b id="sophiaName">Sophia</b>
-        <button type="button" class="landing-hear" onclick="hearWelcome()">🔊 കേൾക്കാം · Hear</button>
+        <button type="button" class="landing-hear" onclick="hearWelcome()">🔊 Hear</button>
       </div>
       <span><b>ℹ️ A little note from me:</b> Your life story is saved on your phone. Keeping a backup copy on your own Drive (Google Drive / OneDrive) for safety is your responsibility.</span>
     </div>
     <label class="landing-ack">
       <input type="checkbox" id="ackBox" onchange="ackChg()">
-      <span>✓ I understand · മനസ്സിലായി</span>
+      <span>✓ I understand</span>
     </label>
     <button class="landing-btn" id="beginBtn" onclick="enterApp()" disabled>▶ Begin with <span id="beginName">Sophia</span></button>
     <div class="landing-sub">Tell your story — slowly, one sentence at a time.</div>
