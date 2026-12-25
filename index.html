@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="21";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="22";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -1298,15 +1298,10 @@
   function validChapter(c){ var L=["Childhood","School","College","Work","Marriage & Family","Children","Reflections","Later life","Other"]; return L.indexOf(c)>=0?c:"Other"; }
   function talkGreet(){
     if(talkHistory.length){ renderTalk(); return; }
-    var EN=/^en/i.test(settings.lang||""); var nm=(settings.name||"").trim(); var an=(settings.assistant||"").trim();
-    var txt;
-    if(EN){
-      var hiE=(nm&&nm!=="My Life Story")?(nm+", "):""; var iamE=an?("I'm "+an+", your virtual assistant."):("I'm your virtual assistant.");
-      txt="Hello "+hiE+"how are you? "+iamE+" How are you feeling today? Do tell me anything.";
-    } else {
-      var hi=(nm&&nm!=="My Life Story")?(nm+", "):""; var iam=an?("ഞാൻ "+an+", താങ്കളുടെ "+companionRoleML()+" ആണ്."):("ഞാൻ താങ്കളുടെ "+companionRoleML()+" ആണ്.");
-      txt="നമസ്കാരം "+hi+"സുഖമാണോ? "+iam+" ഇന്ന് എങ്ങനെയുണ്ട്? എന്തെങ്കിലും പറയൂ.";
-    }
+    // First greeting is in English by default; Sophia then switches to whatever language he speaks.
+    var nm=(settings.name||"").trim(); var an=(settings.assistant||"").trim();
+    var hiE=(nm&&nm!=="My Life Story")?(nm+", "):""; var iamE=an?("I'm "+an+", your virtual assistant."):("I'm your virtual assistant.");
+    var txt="Hello "+hiE+"how are you? "+iamE+" How are you feeling today? Do tell me anything — in English or in Malayalam.";
     talkHistory.push({role:'ai', text:txt});
     renderTalk();  /* welcome shows as text; no auto-play */
   }
@@ -1351,7 +1346,7 @@
     var lastMe=null; for(var _i=talkHistory.length-1;_i>=0;_i--){ if(talkHistory[_i].role==='me'){ lastMe=talkHistory[_i].text; break; } }
     var EN;
     if(lastMe && (lastMe.replace(/[^A-Za-z\u0D00-\u0D7F]/g,"").length>=2)){ EN = mlRatio(lastMe) < 0.2; }
-    else { EN = /^en/i.test(settings.lang||""); }
+    else { EN = true; }   // default to English until he speaks; then follow his language
     var L = EN ? "English" : "Malayalam";
     var seeds = (EN ? AGENDA.seedsEn : AGENDA.seeds);
     var who="a warm, friendly, helpful virtual assistant"+(companionGender==='male'?" with a male voice":" with a female voice");
