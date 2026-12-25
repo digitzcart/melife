@@ -4,6 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Melife</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+  /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
+  window.APP_BUILD="1";
+  (function(){ try{
+    fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
+      if(!t) return; var sv=t.trim(); if(!sv || sv===window.APP_BUILD) return;
+      var u=new URL(location.href); if(u.searchParams.get('v')===sv) return;
+      u.searchParams.set('v',sv); location.replace(u.toString());
+    }).catch(function(){});
+  }catch(e){} })();
+</script>
 <meta name="theme-color" content="#b4552d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
