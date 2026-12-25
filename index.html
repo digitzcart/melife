@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="30";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="31";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -832,6 +832,51 @@
     var j=await r.json();
     return (j && (j.text||j.reply||j.output||((j.candidates)?parseGem(j):""))) || "";
   }
+  /* ---- Claude-style voice: record audio, transcribe with the AI (via proxy or Gemini key) ---- */
+  function blobToB64(blob){ return new Promise(function(res,rej){ var fr=new FileReader(); fr.onloadend=function(){ res(String(fr.result).split(',')[1]||""); }; fr.onerror=rej; fr.readAsDataURL(blob); }); }
+  async function transcribeAudio(blob){
+    var b64=await blobToB64(blob); var mime=(blob.type||"audio/webm").split(';')[0];
+    // 1) secure proxy (no device key needed)
+    if(BUILTIN_PROXY_URL){
+      try{ var r=await fetch(BUILTIN_PROXY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({audio:b64, mime:mime})});
+        if(r.ok){ var j=await r.json(); var t=(j&&(j.text||j.transcript)||"").trim(); if(t) return t; } }catch(e){}
+    }
+    // 2) direct Gemini key fallback
+    var key=effGemKey();
+    if(key){
+      var models=[effGemModel(),"gemini-flash-latest","gemini-2.5-flash","gemini-2.0-flash"]; var seen={};
+      for(var i=0;i<models.length;i++){ var m=models[i]; if(!m||seen[m])continue; seen[m]=1;
+        try{
+          var body={contents:[{parts:[{text:"Transcribe this audio exactly, word for word, in the language actually spoken (Malayalam or English). Output ONLY the transcription text, nothing else."},{inline_data:{mime_type:mime,data:b64}}]}]};
+          var rr=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
+          if(rr.ok){ var jj=await rr.json(); var tt=parseGem(jj); if(tt&&tt.trim()) return tt.trim(); }
+        }catch(e){}
+      }
+    }
+    return "";
+  }
+  var mediaRec=null, mediaChunks=[], mediaStream=null;
+  async function startVoiceCapture(onText){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==="undefined") return false;
+    try{ mediaStream=await navigator.mediaDevices.getUserMedia({audio:true}); }
+    catch(e){ toast("🎤 Please allow microphone access to talk."); return false; }
+    var mime = (MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported('audio/webm'))?'audio/webm':((MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported('audio/mp4'))?'audio/mp4':'');
+    try{ mediaRec = mime? new MediaRecorder(mediaStream,{mimeType:mime}) : new MediaRecorder(mediaStream); }
+    catch(e){ try{ mediaRec=new MediaRecorder(mediaStream); }catch(e2){ return false; } }
+    mediaChunks=[];
+    mediaRec.ondataavailable=function(e){ if(e.data&&e.data.size) mediaChunks.push(e.data); };
+    mediaRec.onstop=async function(){
+      try{ if(mediaStream) mediaStream.getTracks().forEach(function(t){t.stop();}); }catch(e){}
+      var blob=new Blob(mediaChunks,{type:(mediaRec&&mediaRec.mimeType)||mime||'audio/webm'});
+      if(!blob.size){ toast("I didn't catch that — please try again."); return; }
+      toast("✍️ Writing what you said…");
+      var t=""; try{ t=await transcribeAudio(blob); }catch(e){ t=""; }
+      if(t){ onText(t); } else { toast("Couldn't hear clearly — check internet, or type."); }
+    };
+    try{ mediaRec.start(); }catch(e){ return false; }
+    return true;
+  }
+  function stopVoiceCapture(){ try{ if(mediaRec && mediaRec.state!=='inactive') mediaRec.stop(); }catch(e){} }
   async function geminiChat(prompt){
     var key=effGemKey(); if(!key) return null;
     var model=effGemModel();
@@ -1438,15 +1483,22 @@
     r.onend=function(){ talkRecOn=false; var btn=document.getElementById('talkMicBtn'); if(btn){ btn.classList.remove('rec'); btn.textContent="🎤 സംസാരിക്കൂ · Speak"; } var ti=document.getElementById('talkInput'); var b=(ti&&ti.value||"").trim(); buf=""; if(b){ ti.value=""; sendTalk(b); } };
     return r;
   }
+  var voiceMode=null;
+  function talkMicUI(on){ var b=document.getElementById('talkMicBtn'); if(b){ b.classList.toggle('rec',on); b.textContent=on?"⏹️ നിർത്തൂ · Stop":"🎤 സംസാരിക്കൂ · Speak"; } }
   window.toggleTalkRec=function(){
-    if(talkRecOn){ stopTalkRec(); return; }
-    if(!talkRec) talkRec=initTalkRec();
-    if(!talkRec){ toast("Voice input isn't supported in this browser — please type. (Try opening it in Chrome.)"); return; }
+    if(talkRecOn){ if(voiceMode==='rec') stopVoiceCapture(); else stopTalkRec(); talkRecOn=false; voiceMode=null; talkMicUI(false); return; }
     if(synth){ try{ synth.cancel(); }catch(e){} }
-    try{ talkRec.start(); talkRecOn=true; var btn=document.getElementById('talkMicBtn'); if(btn){ btn.classList.add('rec'); btn.textContent="⏹️ നിർത്തൂ · Stop"; } }
-    catch(e){ talkRecOn=false; toast("Couldn't start the microphone — please allow mic access, or type."); }
+    // Primary: record audio and transcribe with the AI (works in Malayalam & English, all phones)
+    startVoiceCapture(function(t){ var ti=document.getElementById('talkInput'); if(ti) ti.value=t; sendTalk(t); }).then(function(ok){
+      if(ok){ talkRecOn=true; voiceMode='rec'; talkMicUI(true); return; }
+      // Fallback: browser speech recognition (older devices)
+      if(!talkRec) talkRec=initTalkRec();
+      if(!talkRec){ toast("Voice needs a microphone — please type, or use your keyboard's 🎤."); return; }
+      try{ talkRec.start(); talkRecOn=true; voiceMode='sr'; talkMicUI(true); }
+      catch(e){ toast("Couldn't start the microphone — please type."); }
+    });
   };
-  function stopTalkRec(){ talkRecOn=false; if(talkRec){ try{ talkRec.stop(); }catch(e){} } var btn=document.getElementById('talkMicBtn'); if(btn){ btn.classList.remove('rec'); btn.textContent="🎤 സംസാരിക്കൂ · Speak"; } }
+  function stopTalkRec(){ talkRecOn=false; if(talkRec){ try{ talkRec.stop(); }catch(e){} } talkMicUI(false); }
   window.toggleRec=function(){ recognizing?stopRec():startRec(); };
   window.micFromMenu=function(){
     var vt=document.getElementById('view-talk');
