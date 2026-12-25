@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="31";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="32";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -1488,14 +1488,15 @@
   window.toggleTalkRec=function(){
     if(talkRecOn){ if(voiceMode==='rec') stopVoiceCapture(); else stopTalkRec(); talkRecOn=false; voiceMode=null; talkMicUI(false); return; }
     if(synth){ try{ synth.cancel(); }catch(e){} }
-    // Primary: record audio and transcribe with the AI (works in Malayalam & English, all phones)
+    // Primary: browser speech recognition — instant, free, works well on Android Chrome (no server needed)
+    if(!talkRec) talkRec=initTalkRec();
+    if(talkRec){
+      try{ talkRec.start(); talkRecOn=true; voiceMode='sr'; talkMicUI(true); return; }catch(e){}
+    }
+    // Fallback: record audio and transcribe with the AI (iPhone / browsers without speech recognition)
     startVoiceCapture(function(t){ var ti=document.getElementById('talkInput'); if(ti) ti.value=t; sendTalk(t); }).then(function(ok){
-      if(ok){ talkRecOn=true; voiceMode='rec'; talkMicUI(true); return; }
-      // Fallback: browser speech recognition (older devices)
-      if(!talkRec) talkRec=initTalkRec();
-      if(!talkRec){ toast("Voice needs a microphone — please type, or use your keyboard's 🎤."); return; }
-      try{ talkRec.start(); talkRecOn=true; voiceMode='sr'; talkMicUI(true); }
-      catch(e){ toast("Couldn't start the microphone — please type."); }
+      if(ok){ talkRecOn=true; voiceMode='rec'; talkMicUI(true); }
+      else { toast("Voice needs a microphone — please allow mic access, or type (your keyboard's 🎤 also works)."); }
     });
   };
   function stopTalkRec(){ talkRecOn=false; if(talkRec){ try{ talkRec.stop(); }catch(e){} } talkMicUI(false); }
