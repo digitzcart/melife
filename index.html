@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="25";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="26";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -1429,16 +1429,23 @@
     var SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return null;
     var r=new SR(); r.lang=settings.lang||"ml-IN"; r.continuous=false; r.interimResults=true; var buf="";
     r.onresult=function(ev){ var fin="",interim=""; for(var i=ev.resultIndex;i<ev.results.length;i++){ var tr=ev.results[i][0].transcript; if(ev.results[i].isFinal) fin+=tr; else interim+=tr; } if(fin) buf+=fin; var ti=document.getElementById('talkInput'); if(ti) ti.value=(buf+interim).trim(); };
-    r.onerror=function(){ stopTalkRec(); };
+    r.onerror=function(ev){ var er=(ev&&ev.error)||""; stopTalkRec();
+      if(er==='no-speech'){ toast("I didn't hear anything — tap Speak and talk a little louder."); }
+      else if(er==='not-allowed'||er==='service-not-allowed'){ toast("🎤 Microphone is blocked. Allow mic for this site, or open it in Chrome / Safari."); }
+      else if(er==='audio-capture'){ toast("No microphone found on this device."); }
+      else if(er==='network'){ toast("Voice needs internet — please check your connection."); }
+      else if(er && er!=='aborted'){ toast("Couldn't hear you. Please try again, or type your message."); }
+    };
     r.onend=function(){ talkRecOn=false; var btn=document.getElementById('talkMicBtn'); if(btn){ btn.classList.remove('rec'); btn.textContent="🎤 സംസാരിക്കൂ · Speak"; } var ti=document.getElementById('talkInput'); var b=(ti&&ti.value||"").trim(); buf=""; if(b){ ti.value=""; sendTalk(b); } };
     return r;
   }
   window.toggleTalkRec=function(){
     if(talkRecOn){ stopTalkRec(); return; }
     if(!talkRec) talkRec=initTalkRec();
-    if(!talkRec){ toast("Direct voice isn't available here — please type"); return; }
+    if(!talkRec){ toast("Voice input isn't supported in this browser — please type. (Try opening it in Chrome.)"); return; }
     if(synth){ try{ synth.cancel(); }catch(e){} }
-    try{ talkRec.start(); talkRecOn=true; var btn=document.getElementById('talkMicBtn'); btn.classList.add('rec'); btn.textContent="⏹️ നിർത്തൂ · Stop"; }catch(e){}
+    try{ talkRec.start(); talkRecOn=true; var btn=document.getElementById('talkMicBtn'); if(btn){ btn.classList.add('rec'); btn.textContent="⏹️ നിർത്തൂ · Stop"; } }
+    catch(e){ talkRecOn=false; toast("Couldn't start the microphone — please allow mic access, or type."); }
   };
   function stopTalkRec(){ talkRecOn=false; if(talkRec){ try{ talkRec.stop(); }catch(e){} } var btn=document.getElementById('talkMicBtn'); if(btn){ btn.classList.remove('rec'); btn.textContent="🎤 സംസാരിക്കൂ · Speak"; } }
   window.toggleRec=function(){ recognizing?stopRec():startRec(); };
