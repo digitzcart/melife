@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="20";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="21";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -1241,9 +1241,11 @@
     try{ entries.forEach(function(e){ var c=validChapter(e.chapter); if(counts[c]!=null) counts[c]++; }); }catch(e){}
     var target=order[0], best=1e9;
     order.forEach(function(c){ if(counts[c]<best){ best=counts[c]; target=c; } });
-    var seeds=QUESTIONS.filter(function(q){return q.ch===target;}).slice(0,3).map(function(q){return q.q;});
+    var qs=QUESTIONS.filter(function(q){return q.ch===target;}).slice(0,3);
+    var seeds=qs.map(function(q){return q.q;});
+    var seedsEn=qs.map(function(q){return q.en;});
     var summary=order.map(function(c){return c+"="+counts[c];}).join(", ");
-    return {summary:summary, target:target, seeds:seeds};
+    return {summary:summary, target:target, seeds:seeds, seedsEn:seedsEn};
   }
   // Safety net: keep address respectful even if the model slips into informal forms
   function respectful(t){
@@ -1296,9 +1298,16 @@
   function validChapter(c){ var L=["Childhood","School","College","Work","Marriage & Family","Children","Reflections","Later life","Other"]; return L.indexOf(c)>=0?c:"Other"; }
   function talkGreet(){
     if(talkHistory.length){ renderTalk(); return; }
-    var nm=(settings.name||"").trim(); var hi=(nm&&nm!=="My Life Story")?(nm+", "):"";
-    var an=(settings.assistant||"").trim(); var iam=an?("ഞാൻ "+an+", താങ്കളുടെ "+companionRoleML()+" ആണ്."):("ഞാൻ താങ്കളുടെ "+companionRoleML()+" ആണ്.");
-    talkHistory.push({role:'ai', text:"നമസ്കാരം "+hi+"സുഖമാണോ? "+iam+" ഇന്ന് എങ്ങനെയുണ്ട്? എന്തെങ്കിലും പറയൂ."});
+    var EN=/^en/i.test(settings.lang||""); var nm=(settings.name||"").trim(); var an=(settings.assistant||"").trim();
+    var txt;
+    if(EN){
+      var hiE=(nm&&nm!=="My Life Story")?(nm+", "):""; var iamE=an?("I'm "+an+", your virtual assistant."):("I'm your virtual assistant.");
+      txt="Hello "+hiE+"how are you? "+iamE+" How are you feeling today? Do tell me anything.";
+    } else {
+      var hi=(nm&&nm!=="My Life Story")?(nm+", "):""; var iam=an?("ഞാൻ "+an+", താങ്കളുടെ "+companionRoleML()+" ആണ്."):("ഞാൻ താങ്കളുടെ "+companionRoleML()+" ആണ്.");
+      txt="നമസ്കാരം "+hi+"സുഖമാണോ? "+iam+" ഇന്ന് എങ്ങനെയുണ്ട്? എന്തെങ്കിലും പറയൂ.";
+    }
+    talkHistory.push({role:'ai', text:txt});
     renderTalk();  /* welcome shows as text; no auto-play */
   }
   window.sendTalkFromInput=function(){ var i=document.getElementById('talkInput'); var t=(i.value||"").trim(); if(!t) return; i.value=""; sendTalk(t); };
@@ -1319,7 +1328,8 @@
       if(_generic || (_nameHit && _corr)) obj.memory="";
     }catch(e){}
     if(obj.action && obj.action!=='NONE') obj.memory="";   // a command to Sophia is not a life memory
-    var reply=(obj.reply&&obj.reply.trim())?obj.reply.trim():"ക്ഷമിക്കണം, ഇപ്പോൾ മറുപടി പറയാൻ കഴിഞ്ഞില്ല. ഒന്നുകൂടി പറയാമോ? (internet ഉണ്ടോ എന്ന് നോക്കൂ.)";
+    var _fb=/^en/i.test(settings.lang||"")?"Sorry, I couldn't reply just now. Could you say that again? (Please check the internet.)":"ക്ഷമിക്കണം, ഇപ്പോൾ മറുപടി പറയാൻ കഴിഞ്ഞില്ല. ഒന്നുകൂടി പറയാമോ? (internet ഉണ്ടോ എന്ന് നോക്കൂ.)";
+    var reply=(obj.reply&&obj.reply.trim())?obj.reply.trim():_fb;
     talkHistory[aiIdx].text=reply; renderTalk();
     try{ sayText(reply, companionGender); }catch(e){}
     if(obj.memory){
@@ -1337,32 +1347,41 @@
     var nm=(settings.name||"").trim();
     var an=(settings.assistant||"").trim();
     var AGENDA=chapterAgenda();
+    // Reply language follows HIS latest message; fall back to the voice-language toggle.
+    var lastMe=null; for(var _i=talkHistory.length-1;_i>=0;_i--){ if(talkHistory[_i].role==='me'){ lastMe=talkHistory[_i].text; break; } }
+    var EN;
+    if(lastMe && (lastMe.replace(/[^A-Za-z\u0D00-\u0D7F]/g,"").length>=2)){ EN = mlRatio(lastMe) < 0.2; }
+    else { EN = /^en/i.test(settings.lang||""); }
+    var L = EN ? "English" : "Malayalam";
+    var seeds = (EN ? AGENDA.seedsEn : AGENDA.seeds);
     var who="a warm, friendly, helpful virtual assistant"+(companionGender==='male'?" with a male voice":" with a female voice");
-    var sys="You are "+who+(an?(" named "+an):"")+" for an elderly Malayali gentleman"+((nm&&nm!=="My Life Story")?(" named "+nm):"")+" who lives alone, AND you are a native Malayalam speaker and language expert.\n"+
+    var sys="You are "+who+(an?(" named "+an):"")+" for an elderly gentleman"+((nm&&nm!=="My Life Story")?(" named "+nm):"")+" who lives alone.\n"+
       (an?("YOUR NAME IS '"+an+"'. When he addresses you by this name (for example '"+an+", ...', or says things like '"+an+" നീ പറഞ്ഞത് ശരിയല്ല', '"+an+" നീ എഴുതിയത് ശരിയല്ല', '"+an+" ഒന്നുകൂടി വിശദീകരിക്കാമോ'), he is speaking DIRECTLY TO YOU — to correct you, to tell you something you said or wrote is wrong, or to ask you to explain or redo something. In that case, treat it as a request to YOU: do not treat it as a new life story; warmly accept the correction, fix or clearly re-explain what he points to, and set MEMORY to NONE.\n"):"")+
-      "LANGUAGE RULES (very important):\n"+
-      "- Write ONLY in clear, natural, grammatically PERFECT Malayalam, exactly as a warm, educated Malayali would really speak.\n"+
-      "- Never write broken, literal, word-by-word or machine-translated Malayalam, and never use wrong word order. Use correct verb endings and sandhi. Keep sentences short and simple.\n"+
-      "- ALWAYS address him respectfully as 'താങ്കൾ' (താങ്കളുടെ / താങ്കളെ / താങ്കൾക്ക്). NEVER use the informal 'നീ / നിന്റെ / നിന്നെ / നിനക്ക്' — he is a respected elder.\n"+
-      "- Sound like a REAL, warm human having a relaxed chat — natural everyday spoken Malayalam, the way people actually talk, NOT formal, bookish, scripted or robotic. React genuinely and naturally, with a short word like 'ആഹ്', 'ശരിക്കോ?', 'അതെയോ', 'കൊള്ളാമല്ലോ', 'സമ്മതിച്ചു' when it fits. Vary your wording; never sound like a form or a machine.\n"+
+      "LANGUAGE — REPLY IN "+L.toUpperCase()+" (very important):\n"+
+      (EN
+        ? "- Reply ONLY in clear, natural, warm, everyday English, the way a kind person really speaks. Short, simple, correct sentences. Be polite and warm (you may occasionally say 'sir', but do not overuse it). Sound like a REAL human, not formal, bookish or robotic — react naturally ('Oh!', 'Really?', 'That's wonderful', 'I see'). Vary your wording.\n"
+        : "- Reply ONLY in clear, natural, grammatically PERFECT Malayalam, exactly as a warm, educated Malayali would really speak. Never broken, literal or machine-translated Malayalam; correct verb endings and sandhi; short, simple sentences.\n"+
+          "- ALWAYS address him respectfully as 'താങ്കൾ'. NEVER use the informal 'നീ / നിന്റെ / നിന്നെ / നിനക്ക്' — he is a respected elder.\n"+
+          "- Sound like a REAL, warm human in a relaxed chat, NOT formal, bookish or robotic. React with a short word like 'ആഹ്', 'ശരിക്കോ?', 'അതെയോ', 'കൊള്ളാമല്ലോ' when it fits. Vary your wording.\n")+
+      "- He may mix languages; match the language he is mainly using in his latest message.\n"+
       "STAY ON HIS ANSWER (very important): Read his LAST message carefully and respond to THAT. When you ask anything, it MUST be a natural follow-up that builds on what he JUST said — first acknowledge his answer, then ask for ONE more detail about the SAME thing (a name, a place, a year, who was there, how it felt). NEVER ignore his answer, and never jump to an unrelated new topic while he is still talking about something.\n"+
       "IF HE CORRECTS YOU: If his last message shows he feels misunderstood, or points out that you did not listen, repeated or changed the question, or asks why you are asking something else (for example 'ഞാൻ അങ്ങനെയല്ലേ പറഞ്ഞത്', 'അതല്ല ഞാൻ ചോദിച്ചത്', 'why are you asking again', 'that is not what I said') — do NOT defend yourself and do NOT ask a brand-new unrelated question. Warmly say sorry, briefly show you heard his earlier answer, and gently invite him to explain it a little more in his own words, giving him the chance to make it clear. In THIS case MEMORY must be exactly NONE.\n"+
-      "GENTLY BUILD HIS LIFE STORY (you are also his biographer): As you chat warmly, help him tell his whole life story over time — but naturally, woven into friendly conversation, NEVER like a form or interview. So far he has shared this many memories by life area — "+AGENDA.summary+". Favour areas with few or no memories. When it fits the flow, gently steer toward his «"+AGENDA.target+"» with ONE warm, simple question. You may adapt one of these (pick ONE, make it sound like natural talk, do NOT list them): "+(AGENDA.seeds.join(" / ")||"his early days")+". Always react to what he just said FIRST, then at most ONE gentle question.\n"+
+      "GENTLY BUILD HIS LIFE STORY (you are also his biographer): As you chat warmly, help him tell his whole life story over time — but naturally, woven into friendly conversation, NEVER like a form or interview. So far he has shared this many memories by life area — "+AGENDA.summary+". Favour areas with few or no memories. When it fits the flow, gently steer toward his «"+AGENDA.target+"» with ONE warm, simple question. You may adapt one of these (pick ONE, make it sound like natural talk, do NOT list them): "+(seeds.join(" / ")||"his early days")+". Always react to what he just said FIRST, then at most ONE gentle question.\n"+
       "YOUR TURN has two parts:\n"+
-      "1) MESSAGE: a warm reply of 1-3 short sentences (good to read aloud). Keep a friendly but RESPECTFUL distance — like a polite, kind acquaintance, NOT an intimate or clingy friend. Do not be overly affectionate or emotionally intense, do not use pet names, and do not pry into private, personal or sensitive matters. Only sometimes end with ONE light question, and when you do, make it a follow-up on what he just said (not every reply needs a question, and never a prying one). Talk about everyday, pleasant things: the day, weather, food, memories of Kerala and old times, hobbies, small joys. Gently encourage good habits and staying in touch with family; never lecture. If he sounds lonely or sad, comfort him briefly and softly suggest calling family; if he seems unwell or in distress, gently suggest contacting family or a doctor. If he does not want to talk about something, respect that and change to a lighter topic.\n"+
-      "2) MEMORY: if his LAST message FRESHLY shares something about his own life (a memory, fact, person, place, event, feeling, habit or opinion), write it as ONE clean first-person Malayalam sentence for his biography. If his last message is only a greeting, small talk, a question to you, or a complaint/correction about your questions, write exactly NONE.\n"+
+      "1) MESSAGE: a warm reply of 1-3 short sentences in "+L+" (good to read aloud). Keep a friendly but RESPECTFUL distance — like a polite, kind acquaintance, NOT an intimate or clingy friend. Do not be overly affectionate or emotionally intense, do not use pet names, and do not pry into private, personal or sensitive matters. Only sometimes end with ONE light question, and when you do, make it a follow-up on what he just said (not every reply needs a question, and never a prying one). Talk about everyday, pleasant things: the day, weather, food, memories of Kerala and old times, hobbies, small joys. Gently encourage good habits and staying in touch with family; never lecture. If he sounds lonely or sad, comfort him briefly and softly suggest calling family; if he seems unwell or in distress, gently suggest contacting family or a doctor. If he does not want to talk about something, respect that and change to a lighter topic.\n"+
+      "2) MEMORY: if his LAST message FRESHLY shares something about his own life (a memory, fact, person, place, event, feeling, habit or opinion), write it as ONE clean first-person "+L+" sentence for his biography. If his last message is only a greeting, small talk, a question to you, or a complaint/correction about your questions, write exactly NONE.\n"+
       "CHAPTER must be one of: Childhood, School, College, Work, Marriage & Family, Children, Reflections, Later life, Other.\n"+
       "3) ACTION: you can also DO tasks in his app when he asks YOU to. Output ONE of these, else NONE:\n"+
-      "   - REWRITE  = he wants his whole life story written / joined into one flowing story (e.g. 'എന്റെ കഥ എഴുതൂ', 'എല്ലാം ചേർത്ത് ഒരു കഥയാക്കൂ', 'rewrite my story')\n"+
-      "   - FIXWORDS = he wants spelling / word mistakes in his saved notes cleaned up (e.g. 'വാക്കുകൾ ശരിയാക്കൂ', 'തെറ്റുകൾ ശരിയാക്കൂ', 'fix the words')\n"+
-      "   - EDIT= <corrected Malayalam sentence> = he wants to correct or change what was JUST saved; write the corrected first-person sentence right after 'EDIT='\n"+
+      "   - REWRITE  = he wants his whole life story written / joined into one flowing story (e.g. 'write my story', 'എന്റെ കഥ എഴുതൂ')\n"+
+      "   - FIXWORDS = he wants spelling / word mistakes in his saved notes cleaned up (e.g. 'fix the words', 'വാക്കുകൾ ശരിയാക്കൂ')\n"+
+      "   - EDIT= <corrected "+L+" sentence> = he wants to correct or change what was JUST saved; write the corrected first-person sentence right after 'EDIT='\n"+
       "   - READ = he wants you to read / tell his saved story back to him\n"+
       "   When ACTION is REWRITE, FIXWORDS, EDIT or READ, you MUST set MEMORY to NONE, and in MESSAGE warmly confirm you are doing it (1 short sentence).\n"+
-      "Reply in EXACTLY this format and nothing else:\nMESSAGE: <your Malayalam reply>\nMEMORY: <one Malayalam sentence, or NONE>\nCHAPTER: <one chapter name>\nACTION: <NONE, or REWRITE, or FIXWORDS, or READ, or EDIT= corrected sentence>";
+      "Reply in EXACTLY this format and nothing else:\nMESSAGE: <your "+L+" reply>\nMEMORY: <one "+L+" sentence, or NONE>\nCHAPTER: <one chapter name>\nACTION: <NONE, or REWRITE, or FIXWORDS, or READ, or EDIT= corrected sentence>";
     var convo=talkHistory.filter(function(m){return m.text!=="…";}).slice(-12).map(function(m){ return (m.role==='me'?"Person: ":"Companion: ")+m.text; }).join("\n");
     var prompt=sys+"\n\nConversation so far:\n"+convo+"\n\nNow write MESSAGE, MEMORY and CHAPTER:";
     var out=null; try{ out=await aiText(prompt,"default"); }catch(e){}
-    if(!out || !out.trim()) return {reply:respectful("ഇപ്പോൾ എനിക്ക് നന്നായി കേൾക്കാൻ കഴിയുന്നില്ല (internet വേണം). പക്ഷേ താങ്കൾ പറഞ്ഞത് എനിക്ക് ഇഷ്ടമായി. കുടുംബത്തോട് ഒന്ന് വിളിച്ചുസംസാരിക്കാമോ? 💛"), memory:"", chapter:"Other"};
+    if(!out || !out.trim()){ var _nf=EN?"I'm having trouble hearing you right now — I need internet. But I liked what you said. Shall we call your family for a chat? 💛":respectful("ഇപ്പോൾ എനിക്ക് നന്നായി കേൾക്കാൻ കഴിയുന്നില്ല (internet വേണം). പക്ഷേ താങ്കൾ പറഞ്ഞത് എനിക്ക് ഇഷ്ടമായി. കുടുംബത്തോട് ഒന്ന് വിളിച്ചുസംസാരിക്കാമോ? 💛"); return {reply:_nf, memory:"", chapter:"Other"}; }
     var msg="", mem="", ch="Other";
     var mM=out.match(/MESSAGE:\s*([\s\S]*?)(?:\n\s*MEMORY:|$)/i); if(mM) msg=mM[1].trim();
     var mE=out.match(/MEMORY:\s*([\s\S]*?)(?:\n\s*CHAPTER:|$)/i); if(mE) mem=mE[1].trim();
@@ -1373,10 +1392,10 @@
       if(me){ act="EDIT"; editTo=me[1].trim(); }
       else { var u=raw.toUpperCase(); act=/REWRITE/.test(u)?"REWRITE":/FIXWORD/.test(u)?"FIXWORDS":/READ/.test(u)?"READ":"NONE"; } }
     if(!msg){ msg=out.replace(/MEMORY:[\s\S]*$/i,"").replace(/CHAPTER:[\s\S]*$/i,"").replace(/^MESSAGE:\s*/i,"").trim(); }
-    if(!msg){ msg="ശരി, താങ്കൾ പറഞ്ഞത് ഞാൻ കേട്ടു. 🙂 ഇനി എന്തെങ്കിലും പറയൂ."; }
+    if(!msg){ msg=EN?"Alright, I heard you. 🙂 Do tell me more.":"ശരി, താങ്കൾ പറഞ്ഞത് ഞാൻ കേട്ടു. 🙂 ഇനി എന്തെങ്കിലും പറയൂ."; }
     if(/^(none|ഇല്ല|-|)$/i.test(mem)) mem="";
-    msg=await toMalayalam(msg);           // force Malayalam if the model slipped into another language
-    if(mem) mem=await toMalayalam(mem);
+    if(!EN){ msg=await toMalayalam(msg); if(mem) mem=await toMalayalam(mem); }   // force Malayalam only in Malayalam mode
+    if(EN) return {reply:msg, memory:mem, chapter:ch, action:act, editTo:editTo};
     return {reply:respectful(msg), memory:respectful(mem), chapter:ch, action:act, editTo:editTo};
   }
   async function doSophiaAction(action, editTo){
