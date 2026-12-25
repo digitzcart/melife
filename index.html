@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="34";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="35";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -274,8 +274,10 @@
     <div class="landing-name">Melife</div>
     <div class="landing-ml" id="landML">Every life is a story worth telling.</div>
     <div class="landing-assist">
+      <label for="assistName">🤝 Name your assistant</label>
+      <input id="assistName" type="text" maxlength="20" placeholder="e.g., Sophia" oninput="syncBeginLabel()">
       <div class="landing-voice">
-        <span class="lv-label">🔊 Reading voice</span>
+        <span class="lv-label">🔊 Voice (male / female)</span>
         <button type="button" id="lvFemale" class="lvbtn" onclick="setLandingVoice('female')" title="Female voice">👩</button>
         <button type="button" id="lvMale" class="lvbtn" onclick="setLandingVoice('male')" title="Male voice">👨</button>
       </div>
@@ -1206,26 +1208,29 @@
     validateBegin();
   };
   function validateBegin(){
+    var ai=document.getElementById('assistName'); var nameOk=!!(ai && ai.value.trim().length>0);
     var c=document.getElementById('ackBox'); var ackOk=!!(c && c.checked);
     var voiceOk=!!landingVoice;
-    var ok=voiceOk && ackOk;
+    var ok=nameOk && voiceOk && ackOk;
     var b=document.getElementById('beginBtn'); if(b) b.disabled=!ok;
     var need=document.getElementById('beginNeed');
     if(need){
       if(ok){ need.classList.add('ok'); }
       else {
         need.classList.remove('ok');
-        var miss=[]; if(!voiceOk) miss.push("a reading voice"); if(!ackOk) miss.push("tick the box");
-        need.textContent="Please choose "+miss.join(", ")+" to begin.";
+        var miss=[]; if(!nameOk) miss.push("a name"); if(!voiceOk) miss.push("a voice (👩/👨)"); if(!ackOk) miss.push("tick the box");
+        need.textContent="Please add "+miss.join(", ")+" to begin.";
       }
     }
   }
   window.syncBeginLabel=function(){
-    var b=document.getElementById('beginBtn'); if(b) b.textContent="▶ Begin";
+    var ai=document.getElementById('assistName'); var nm=(ai && ai.value.trim())||"";
+    var b=document.getElementById('beginBtn'); if(b) b.textContent=nm?("▶ Begin with "+nm):"▶ Begin";
     validateBegin();
   };
   window.hearWelcome=function(){
-    var t="നമസ്കാരം! താങ്കളുടെ ജീവിതകഥ താങ്കളുടെ ഫോണിൽ തന്നെയാണ് സൂക്ഷിക്കുന്നത്. സുരക്ഷയ്ക്കായി അത് ഇടയ്ക്ക് താങ്കളുടെ സ്വന്തം ഗൂഗിൾ ഡ്രൈവിൽ ബാക്കപ്പ് ചെയ്ത് വെക്കേണ്ടത് താങ്കളുടെ ഉത്തരവാദിത്തമാണ്. ഇത് മനസ്സിലായെങ്കിൽ താഴെയുള്ള ചെറിയ ബോക്സിൽ ടിക്ക് ചെയ്ത്, 'Begin' അമർത്തൂ. നമുക്ക് തുടങ്ങാം!";
+    var ai=document.getElementById('assistName'); var nm=(ai && ai.value.trim())||"സോഫിയ";
+    var t="നമസ്കാരം! ഞാൻ "+nm+", താങ്കളുടെ വെർച്വൽ അസിസ്റ്റൻ്റ്. താങ്കളുടെ ജീവിതകഥ താങ്കളുടെ ഫോണിൽ തന്നെയാണ് സൂക്ഷിക്കുന്നത്. സുരക്ഷയ്ക്കായി അത് താങ്കളുടെ സ്വന്തം ഗൂഗിൾ ഡ്രൈവിൽ ബാക്കപ്പ് ചെയ്യേണ്ടത് താങ്കളുടെ ഉത്തരവാദിത്തമാണ്. മനസ്സിലായെങ്കിൽ ബോക്സിൽ ടിക്ക് ചെയ്ത് 'Begin' അമർത്തൂ.";
     try{ sayText(t, landingVoice||'female'); }catch(e){}
   };
   function commitNow(){
@@ -1362,10 +1367,9 @@
   function validChapter(c){ var L=["Childhood","School","College","Work","Marriage & Family","Children","Reflections","Later life","Other"]; return L.indexOf(c)>=0?c:"Other"; }
   function talkGreet(){
     if(talkHistory.length){ renderTalk(); return; }
-    // First greeting is in English by default; Sophia then switches to whatever language he speaks.
-    var nm=(settings.name||"").trim(); var an=(settings.assistant||"").trim();
-    var hiE=(nm&&nm!=="My Life Story")?(nm+", "):""; var iamE=an?("I'm "+an+", your virtual assistant."):("I'm your virtual assistant.");
-    var txt="Hello "+hiE+"how are you? "+iamE+" How are you feeling today? Do tell me anything — in English or in Malayalam.";
+    // Page 2: the assistant introduces itself and invites the person to start.
+    var an=(settings.assistant||"").trim()||"your assistant";
+    var txt="Hello! I'm "+an+", your virtual assistant, and I'll help you write your biography. 🌿\nLet's start — just say anything to begin. (You can talk in Malayalam or English.)\n\nനമസ്കാരം! ഞാൻ "+an+", താങ്കളുടെ വെർച്വൽ അസിസ്റ്റൻ്റ്. താങ്കളുടെ ജീവിതകഥ എഴുതാൻ ഞാൻ സഹായിക്കും. നമുക്ക് തുടങ്ങാം — എന്തെങ്കിലും പറഞ്ഞു തുടങ്ങൂ.";
     talkHistory.push({role:'ai', text:txt});
     renderTalk();  /* welcome shows as text; no auto-play */
   }
@@ -1806,12 +1810,14 @@
   /* ---------- boot ---------- */
   loadSettings(); load(); applySettings(); applyGuidedUI(); renderLive(); updateUndo(); loadUserPhotos(); loadCompanion(); renderMem();
   (function(){ var vl=document.getElementById('verLabel'); if(vl) vl.textContent="v"+(window.APP_BUILD||"1"); })();
-  (function(){ landingVoice=null; try{ var f=document.getElementById('lvFemale'),m=document.getElementById('lvMale'); if(f)f.classList.remove('active'); if(m)m.classList.remove('active'); }catch(e){} try{ syncBeginLabel(); }catch(e){} })();
+  (function(){ var ai=document.getElementById('assistName'); if(ai) ai.value=""; landingVoice=null; try{ var f=document.getElementById('lvFemale'),m=document.getElementById('lvMale'); if(f)f.classList.remove('active'); if(m)m.classList.remove('active'); }catch(e){} try{ syncBeginLabel(); }catch(e){} })();
   showWelcome();
   window.enterApp=function(){
-    if(!landingVoice){ try{toast("Please choose a reading voice (👩 or 👨)");}catch(e){} return; }
+    var an=document.getElementById('assistName'); var nameVal=(an&&an.value||"").trim();
+    if(!nameVal){ try{toast("Please give your assistant a name");}catch(e){} return; }
+    if(!landingVoice){ try{toast("Please choose a voice (👩 or 👨)");}catch(e){} return; }
     var c=document.getElementById('ackBox'); if(c && !c.checked){ try{toast("Please tick the box to continue");}catch(e){} return; }
-    settings.voice=landingVoice; saveSettings();   // chosen voice is the assistant's voice
+    settings.assistant=nameVal; settings.voice=landingVoice; saveSettings();
     companionGender=landingVoice; try{ localStorage.setItem('bio_companion',companionGender); }catch(e){}
     appEntered=true; window.appEntered=true;
     var l=document.getElementById('landing');
