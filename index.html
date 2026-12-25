@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="2";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="3";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -776,12 +776,13 @@
     var r=await geminiOnce(key,model,prompt);
     if(r.ok){ var t=parseGem(await r.json()); if(t) return t; }
     else if(r.status===400||r.status===403){ throw new Error("invalid Gemini key"); }
+    else if(r.status===429){ throw new Error("busy (free AI limit) — wait a minute and try again"); }
     // model missing or gave no text → try the key's other models until one actually replies
     var list=[]; try{ list=await listGeminiModels(key); }catch(e){}
     var cands=orderCandidates(list), lastStatus=r.status;
     for(var i=0;i<cands.length;i++){
       if(cands[i]===model) continue;
-      try{ var rr=await geminiOnce(key,cands[i],prompt); lastStatus=rr.status; if(rr.ok){ var tt=parseGem(await rr.json()); if(tt){ settings.gemmodel=cands[i]; try{ saveSettings(); }catch(e){} return tt; } } }catch(e){}
+      try{ var rr=await geminiOnce(key,cands[i],prompt); lastStatus=rr.status; if(rr.status===429){ throw new Error("busy (free AI limit) — wait a minute and try again"); } if(rr.ok){ var tt=parseGem(await rr.json()); if(tt){ settings.gemmodel=cands[i]; try{ saveSettings(); }catch(e){} return tt; } } }catch(e){ if(e&&/free AI limit/.test(e.message)) throw e; }
     }
     throw new Error("HTTP "+lastStatus);
   }
@@ -1488,8 +1489,9 @@
     } else {
       proseText=localProse();
       var hint = (window.claude||window.top!==window.self) ? "AI can't run inside the Claude preview — open the live site (digitzcart.github.io/melife) and tap ↻ Rewrite."
+               : (/free AI limit|429/i.test(failMsg) ? "The free AI limit was reached for now. Please wait about a minute, then tap ↻ Rewrite again."
                : (effGemKey() ? ("AI rewrite didn't work ("+(failMsg||"no reply")+"). Open Settings → 🧪 Test my key, then tap ↻ Rewrite.")
-               : "No AI key set — add a free Gemini key in Settings (❓ Help → hold), then tap ↻ Rewrite.");
+               : "No AI key set — add a free Gemini key in Settings (❓ Help → hold), then tap ↻ Rewrite."));
       proseEl.textContent="⚠ "+hint+"\n\n— — — (basic version below) — — —\n\n"+proseText;
       toast("Basic version shown — AI rewrite unavailable");
     }
