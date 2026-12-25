@@ -9,7 +9,8 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="1";
+  window.APP_BUILD="2";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
       if(!t) return; var sv=t.trim(); if(!sv || sv===window.APP_BUILD) return;
@@ -159,6 +160,7 @@
   .landing-btn{background:#fff; color:var(--accent); border:none; border-radius:16px; padding:16px 34px; font-size:1.25rem; font-weight:800; font-family:inherit; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.25)}
   .landing-btn:active{transform:scale(.97)}
   .landing-sub{margin-top:22px; font-size:1.0rem; opacity:.92; line-height:1.5}
+  .landing-ver{margin-top:14px; font-size:.78rem; opacity:.65; letter-spacing:.5px}
   .landing-ack{display:flex; gap:11px; align-items:flex-start; text-align:left; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.32); border-radius:14px; padding:13px 15px; margin:0 0 20px; font-size:.9rem; line-height:1.45; cursor:pointer}
   .landing-ack input{width:26px; height:26px; flex:0 0 auto; margin-top:1px; accent-color:#fff; cursor:pointer}
   .landing-ack .ack-ml{display:block; margin-top:6px; opacity:.95}
@@ -253,6 +255,7 @@
     </label>
     <button class="landing-btn" id="beginBtn" onclick="enterApp()" disabled>Begin ▶</button>
     <div class="landing-sub">Tell your story — slowly, one sentence at a time.</div>
+    <div class="landing-ver" id="verLabel">v1</div>
   </div>
 </div>
 
@@ -1568,6 +1571,7 @@
 
   /* ---------- boot ---------- */
   loadSettings(); load(); applySettings(); applyGuidedUI(); renderLive(); updateUndo(); loadUserPhotos(); loadCompanion(); renderMem();
+  (function(){ var vl=document.getElementById('verLabel'); if(vl) vl.textContent="v"+(window.APP_VERSION||"1"); })();
   showWelcome();
   window.enterApp=function(){
     var c=document.getElementById('ackBox'); if(c && !c.checked){ try{toast("Please tick the box to continue");}catch(e){} return; }
