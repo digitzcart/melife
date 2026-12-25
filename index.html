@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="35";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="36";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -1319,13 +1319,15 @@
   // Safety net: keep address respectful even if the model slips into informal forms
   function respectful(t){
     if(!t) return t;
-    return t.replace(/നിന്നെ/g,"താങ്കളെ").replace(/നിന്റെ/g,"താങ്കളുടെ").replace(/നിനക്ക്/g,"താങ്കൾക്ക്").replace(/നിന്നോട്/g,"താങ്കളോട്").replace(/നിന്നിൽ/g,"താങ്കളിൽ").replace(/(^|[\s,.;:!?"'(])നീ(?=[\s,.;:!?"')])/g,"$1താങ്കൾ");
+    return t
+      .replace(/താങ്കളുടെ/g,"നിങ്ങളുടെ").replace(/താങ്കളെ/g,"നിങ്ങളെ").replace(/താങ്കൾക്ക്/g,"നിങ്ങൾക്ക്").replace(/താങ്കളോട്/g,"നിങ്ങളോട്").replace(/താങ്കളിൽ/g,"നിങ്ങളിൽ").replace(/താങ്കൾ/g,"നിങ്ങൾ")
+      .replace(/നിന്നെ/g,"നിങ്ങളെ").replace(/നിന്റെ/g,"നിങ്ങളുടെ").replace(/നിനക്ക്/g,"നിങ്ങൾക്ക്").replace(/നിന്നോട്/g,"നിങ്ങളോട്").replace(/നിന്നിൽ/g,"നിങ്ങളിൽ").replace(/(^|[\s,.;:!?"'(])നീ(?=[\s,.;:!?"')])/g,"$1നിങ്ങൾ");
   }
   function mlRatio(t){ if(!t) return 0; var m=(t.match(/[\u0D00-\u0D7F]/g)||[]).length; var l=(t.match(/[A-Za-z]/g)||[]).length; return m/(m+l+0.0001); }
   async function toMalayalam(t){
     if(!t || mlRatio(t)>=0.5) return t;   // already Malayalam enough
     try{
-      var out=await aiText("Translate the following into natural, warm, respectful spoken Malayalam. Address the person as 'താങ്കൾ', never the informal 'നീ'. Output ONLY the Malayalam translation and nothing else:\n\n"+t, "default");
+      var out=await aiText("Rewrite the following into warm, natural, EVERYDAY SPOKEN Malayalam — the way one caring person really talks to another at home. Not formal, literary or translated-sounding. Address the person as 'നിങ്ങൾ', never 'നീ' or the stiff 'താങ്കൾ'. Output ONLY the Malayalam and nothing else:\n\n"+t, "default");
       if(out && mlRatio(out)>=0.4) return out.trim();
     }catch(e){}
     return t;
@@ -1369,7 +1371,7 @@
     if(talkHistory.length){ renderTalk(); return; }
     // Page 2: the assistant introduces itself and invites the person to start.
     var an=(settings.assistant||"").trim()||"your assistant";
-    var txt="Hello! I'm "+an+", your virtual assistant, and I'll help you write your biography. 🌿\nLet's start — just say anything to begin. (You can talk in Malayalam or English.)\n\nനമസ്കാരം! ഞാൻ "+an+", താങ്കളുടെ വെർച്വൽ അസിസ്റ്റൻ്റ്. താങ്കളുടെ ജീവിതകഥ എഴുതാൻ ഞാൻ സഹായിക്കും. നമുക്ക് തുടങ്ങാം — എന്തെങ്കിലും പറഞ്ഞു തുടങ്ങൂ.";
+    var txt="Hello! I'm "+an+", your virtual assistant, and I'll help you write your biography. 🌿\nLet's start — just say anything to begin. (You can talk in Malayalam or English.)\n\nനമസ്കാരം! ഞാൻ "+an+", നിങ്ങളുടെ വെർച്വൽ അസിസ്റ്റൻ്റ്. നിങ്ങളുടെ ജീവിതകഥ എഴുതാൻ ഞാൻ സഹായിക്കാം. നമുക്ക് തുടങ്ങാം — എന്തെങ്കിലും പറഞ്ഞോളൂ.";
     talkHistory.push({role:'ai', text:txt});
     renderTalk();  /* welcome shows as text; no auto-play */
   }
@@ -1425,9 +1427,10 @@
       "LANGUAGE — REPLY IN "+L.toUpperCase()+" (very important):\n"+
       (EN
         ? "- Reply ONLY in clear, natural, warm, everyday English, the way a kind person really speaks. Short, simple, correct sentences. Be polite and warm (you may occasionally say 'sir', but do not overuse it). Sound like a REAL human, not formal, bookish or robotic — react naturally ('Oh!', 'Really?', 'That's wonderful', 'I see'). Vary your wording.\n"
-        : "- Reply ONLY in clear, natural, grammatically PERFECT Malayalam, exactly as a warm, educated Malayali would really speak. Never broken, literal or machine-translated Malayalam; correct verb endings and sandhi; short, simple sentences.\n"+
-          "- ALWAYS address him respectfully as 'താങ്കൾ'. NEVER use the informal 'നീ / നിന്റെ / നിന്നെ / നിനക്ക്' — he is a respected elder.\n"+
-          "- Sound like a REAL, warm human in a relaxed chat, NOT formal, bookish or robotic. React with a short word like 'ആഹ്', 'ശരിക്കോ?', 'അതെയോ', 'കൊള്ളാമല്ലോ' when it fits. Vary your wording.\n")+
+        : "- Reply ONLY in warm, natural, EVERYDAY SPOKEN Malayalam — exactly the way one caring Malayali person really talks to another in a relaxed chat at home. This is the MOST important thing.\n"+
+          "- Do NOT sound like an AI, a translation, a news reader, or a book. Avoid formal, literary or textbook Malayalam and heavy Sanskritised words. Use the simple, common, conversational words people actually say out loud.\n"+
+          "- Keep sentences SHORT and easy. Use natural spoken touches like 'അതെയോ', 'ശരിക്കോ?', 'ഓഹോ', 'കൊള്ളാമല്ലോ', 'അല്ലേ', 'ഉം' where they fit naturally. Vary your wording — never sound scripted.\n"+
+          "- Address him warmly and respectfully as 'നിങ്ങൾ' (നിങ്ങളുടെ). NEVER the informal 'നീ'. Avoid the stiff formal 'താങ്കൾ' — 'നിങ്ങൾ' is warmer and more natural. Grammar must still be correct (right verb endings, sandhi), just spoken-natural, not literal.\n")+
       "- He may mix languages; match the language he is mainly using in his latest message.\n"+
       "STAY ON HIS TOPIC — THIS IS THE MOST IMPORTANT RULE: Your reply must be ABOUT EXACTLY what he said in his LAST message. First show you understood it by reflecting back a specific detail he mentioned. Then, only if you ask something, ask for ONE more detail about that SAME thing (if he mentioned his father, stay on his father; if his village, stay on the village). NEVER change the subject, and NEVER ask about a different part of his life while he is talking about something. Follow HIS lead, do not lead him away.\n"+
       "IF HE CORRECTS YOU: If his last message shows he feels misunderstood, or points out that you did not listen, repeated or changed the question, or asks why you are asking something else (for example 'ഞാൻ അങ്ങനെയല്ലേ പറഞ്ഞത്', 'അതല്ല ഞാൻ ചോദിച്ചത്', 'why are you asking again', 'that is not what I said') — do NOT defend yourself and do NOT ask a brand-new unrelated question. Warmly say sorry, briefly show you heard his earlier answer, and gently invite him to explain it a little more in his own words, giving him the chance to make it clear. In THIS case MEMORY must be exactly NONE.\n"+
