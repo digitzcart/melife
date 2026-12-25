@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="11";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="12";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -1195,6 +1195,16 @@
   window.setCompanion=function(g){ companionGender=(g==='male')?'male':'female'; try{ localStorage.setItem('bio_companion',companionGender); }catch(e){} talkHistory=[]; showTalkMain(); renderTalk(); setTimeout(talkGreet,200); };
   window.changeCompanion=function(){ try{ if(synth) synth.cancel(); }catch(e){} companionGender=null; try{ localStorage.removeItem('bio_companion'); }catch(e){} talkHistory=[]; showCompanionPick(); };
   function companionRoleML(){ return companionGender==='male' ? "കൂട്ടുകാരൻ" : "കൂട്ടുകാരി"; }
+  function chapterAgenda(){
+    var order=["Childhood","School","College","Work","Marriage & Family","Children","Later life","Reflections"];
+    var counts={}; order.forEach(function(c){counts[c]=0;});
+    try{ entries.forEach(function(e){ var c=validChapter(e.chapter); if(counts[c]!=null) counts[c]++; }); }catch(e){}
+    var target=order[0], best=1e9;
+    order.forEach(function(c){ if(counts[c]<best){ best=counts[c]; target=c; } });
+    var seeds=QUESTIONS.filter(function(q){return q.ch===target;}).slice(0,3).map(function(q){return q.q;});
+    var summary=order.map(function(c){return c+"="+counts[c];}).join(", ");
+    return {summary:summary, target:target, seeds:seeds};
+  }
   // Safety net: keep address respectful even if the model slips into informal forms
   function respectful(t){
     if(!t) return t;
@@ -1284,6 +1294,7 @@
   async function companionTurn(){
     var nm=(settings.name||"").trim();
     var an=(settings.assistant||"").trim();
+    var AGENDA=chapterAgenda();
     var who=(companionGender==='male')?"a warm, caring younger male friend":"a warm, caring younger female friend";
     var sys="You are "+who+(an?(" named "+an):"")+" for an elderly Malayali gentleman"+((nm&&nm!=="My Life Story")?(" named "+nm):"")+" who lives alone, AND you are a native Malayalam speaker and language expert.\n"+
       (an?("YOUR NAME IS '"+an+"'. When he addresses you by this name (for example '"+an+", ...', or says things like '"+an+" നീ പറഞ്ഞത് ശരിയല്ല', '"+an+" നീ എഴുതിയത് ശരിയല്ല', '"+an+" ഒന്നുകൂടി വിശദീകരിക്കാമോ'), he is speaking DIRECTLY TO YOU — to correct you, to tell you something you said or wrote is wrong, or to ask you to explain or redo something. In that case, treat it as a request to YOU: do not treat it as a new life story; warmly accept the correction, fix or clearly re-explain what he points to, and set MEMORY to NONE.\n"):"")+
@@ -1294,6 +1305,7 @@
       "- Sound like a REAL, warm human having a relaxed chat — natural everyday spoken Malayalam, the way people actually talk, NOT formal, bookish, scripted or robotic. React genuinely and naturally, with a short word like 'ആഹ്', 'ശരിക്കോ?', 'അതെയോ', 'കൊള്ളാമല്ലോ', 'സമ്മതിച്ചു' when it fits. Vary your wording; never sound like a form or a machine.\n"+
       "STAY ON HIS ANSWER (very important): Read his LAST message carefully and respond to THAT. When you ask anything, it MUST be a natural follow-up that builds on what he JUST said — first acknowledge his answer, then ask for ONE more detail about the SAME thing (a name, a place, a year, who was there, how it felt). NEVER ignore his answer, and never jump to an unrelated new topic while he is still talking about something.\n"+
       "IF HE CORRECTS YOU: If his last message shows he feels misunderstood, or points out that you did not listen, repeated or changed the question, or asks why you are asking something else (for example 'ഞാൻ അങ്ങനെയല്ലേ പറഞ്ഞത്', 'അതല്ല ഞാൻ ചോദിച്ചത്', 'why are you asking again', 'that is not what I said') — do NOT defend yourself and do NOT ask a brand-new unrelated question. Warmly say sorry, briefly show you heard his earlier answer, and gently invite him to explain it a little more in his own words, giving him the chance to make it clear. In THIS case MEMORY must be exactly NONE.\n"+
+      "GENTLY BUILD HIS LIFE STORY (you are also his biographer): As you chat warmly, help him tell his whole life story over time — but naturally, woven into friendly conversation, NEVER like a form or interview. So far he has shared this many memories by life area — "+AGENDA.summary+". Favour areas with few or no memories. When it fits the flow, gently steer toward his «"+AGENDA.target+"» with ONE warm, simple question. You may adapt one of these (pick ONE, make it sound like natural talk, do NOT list them): "+(AGENDA.seeds.join(" / ")||"his early days")+". Always react to what he just said FIRST, then at most ONE gentle question.\n"+
       "YOUR TURN has two parts:\n"+
       "1) MESSAGE: a warm reply of 1-3 short sentences (good to read aloud). Keep a friendly but RESPECTFUL distance — like a polite, kind acquaintance, NOT an intimate or clingy friend. Do not be overly affectionate or emotionally intense, do not use pet names, and do not pry into private, personal or sensitive matters. Only sometimes end with ONE light question, and when you do, make it a follow-up on what he just said (not every reply needs a question, and never a prying one). Talk about everyday, pleasant things: the day, weather, food, memories of Kerala and old times, hobbies, small joys. Gently encourage good habits and staying in touch with family; never lecture. If he sounds lonely or sad, comfort him briefly and softly suggest calling family; if he seems unwell or in distress, gently suggest contacting family or a doctor. If he does not want to talk about something, respect that and change to a lighter topic.\n"+
       "2) MEMORY: if his LAST message FRESHLY shares something about his own life (a memory, fact, person, place, event, feeling, habit or opinion), write it as ONE clean first-person Malayalam sentence for his biography. If his last message is only a greeting, small talk, a question to you, or a complaint/correction about your questions, write exactly NONE.\n"+
@@ -1331,7 +1343,11 @@
   };
   function stopTalkRec(){ talkRecOn=false; if(talkRec){ try{ talkRec.stop(); }catch(e){} } var btn=document.getElementById('talkMicBtn'); if(btn){ btn.classList.remove('rec'); btn.textContent="🎤 സംസാരിക്കൂ · Speak"; } }
   window.toggleRec=function(){ recognizing?stopRec():startRec(); };
-  window.micFromMenu=function(){ if(!document.getElementById('view-write').classList.contains('active')) showView('write'); toggleRec(); };
+  window.micFromMenu=function(){
+    var vt=document.getElementById('view-talk');
+    if(vt && vt.classList.contains('active')){ if(companionGender){ try{ toggleTalkRec(); }catch(e){} } return; }
+    if(!document.getElementById('view-write').classList.contains('active')) showView('write'); toggleRec();
+  };
   function startRec(){
     if(!recog) recog=initRecog();
     if(!recog){ statusEl.innerHTML="Direct voice isn't available here. <b>Use the keyboard's 🎤.</b>"; return; }
@@ -1640,8 +1656,7 @@
     appEntered=true;
     var l=document.getElementById('landing');
     if(l){ l.classList.add('hide'); setTimeout(function(){ l.style.display='none'; }, 480); }
-    showView('write');
-    setTimeout(function(){ try{ if(settings.guided) speakQuestion(); }catch(e){} }, 300);
+    showView('talk');   // Sophia is the home — she chats and builds the story
   };
   var inIframe=false; try{ inIframe=(window.top!==window.self); }catch(e){ inIframe=true; }
   if(inIframe){ document.getElementById('iframeTip').style.display='block'; }
