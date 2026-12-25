@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="16";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="17";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -151,9 +151,10 @@
   .memcap{padding:8px 11px}
   .memcap .ml{font-weight:700; color:var(--ink); font-size:1.0rem}
   .memcap .en{color:var(--muted); font-size:.78rem; margin-top:1px}
-  .landing{position:fixed; inset:0; z-index:9999; background:linear-gradient(160deg,var(--accent),#8a4a2a); color:#fff; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px; transition:opacity .45s ease}
+  .landing{position:fixed; inset:0; z-index:9999; background:linear-gradient(160deg,var(--accent),#8a4a2a); color:#fff; text-align:center; overflow-y:auto; -webkit-overflow-scrolling:touch; transition:opacity .45s ease}
   .landing.hide{opacity:0; pointer-events:none}
-  .landing-inner{max-width:520px}
+  .landing-inner{max-width:520px; margin:0 auto; min-height:100%; box-sizing:border-box; padding:28px 24px; display:flex; flex-direction:column; align-items:stretch; justify-content:center}
+  .landing-inner .landing-btn{align-self:center}
   .landing-logo{font-size:82px; line-height:1; margin-bottom:6px}
   .landing-logo::before{content:"🎙️"}
   .landing-name{font-size:2.6rem; font-weight:800; letter-spacing:.5px; margin-bottom:18px}
