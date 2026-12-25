@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="29";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="30";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -303,7 +303,7 @@
     <nav>
       <button id="micBtn" class="micnav" title="Mic" onclick="micFromMenu()">🎙️</button>
       <button id="langTogNav" class="langtog" title="Voice language — tap to switch" onclick="setVoiceLang()">മലയാളം</button>
-      <button id="tab-write" class="active" title="Write" onclick="showView('write')"><span class="ic">✍️</span><span class="lbl">Write</span></button>
+      <button id="tab-talk" class="active" title="Talk to your assistant" onclick="showView('talk')"><span class="ic">💬</span><span class="lbl">Talk</span></button>
       <button id="tab-list" title="Point" onclick="showView('list')"><span class="ic">📚</span><span class="lbl">Point</span></button>
       <button id="tab-consol" title="My Story — all points joined into one story" onclick="showView('consol')"><span class="ic">📖</span><span class="lbl">Story</span></button>
       <button id="tab-help" title="Help (hold to open Settings)" onclick="showView('help')"><span class="ic">❓</span><span class="lbl">Help</span></button>
@@ -312,7 +312,7 @@
   <div class="content">
 <main>
   <!-- WRITE -->
-  <section id="view-write" class="view active">
+  <section id="view-write" class="view">
 
     <div class="welcome" id="welcomeCard"></div>
 
@@ -409,7 +409,7 @@
   </section>
 
   <!-- TALK / COMPANION -->
-  <section id="view-talk" class="view">
+  <section id="view-talk" class="view active">
     <h2 class="sec" id="talkSecHdr">💬 വെർച്വൽ അസിസ്റ്റൻ്റ് · Your assistant</h2>
     <div id="companionPick" style="display:none">
       <div class="qcard" style="text-align:center">
@@ -1342,7 +1342,9 @@
       if(_generic || (_nameHit && _corr)) obj.memory="";
     }catch(e){}
     if(obj.action && obj.action!=='NONE') obj.memory="";   // a command to Sophia is not a life memory
-    var _fb=/^en/i.test(settings.lang||"")?"Sorry, I couldn't reply just now. Could you say that again? (Please check the internet.)":"ക്ഷമിക്കണം, ഇപ്പോൾ മറുപടി പറയാൻ കഴിഞ്ഞില്ല. ഒന്നുകൂടി പറയാമോ? (internet ഉണ്ടോ എന്ന് നോക്കൂ.)";
+    // Save-always: if the AI was unavailable, keep his own words so nothing is ever lost.
+    if(obj.ok===false && !obj.memory && text && text.trim().length>=4 && !(typeof _generic!=='undefined' && _generic)){ obj.memory=text.trim(); }
+    var _fb=/^en/i.test(settings.lang||"")?"Sorry, I couldn't reply just now — but I've saved your words. Please check the internet and continue.":"ക്ഷമിക്കണം, ഇപ്പോൾ മറുപടി പറയാൻ കഴിഞ്ഞില്ല — പക്ഷേ താങ്കൾ പറഞ്ഞത് ഞാൻ സേവ് ചെയ്തു. Internet നോക്കി തുടരൂ.";
     var reply=(obj.reply&&obj.reply.trim())?obj.reply.trim():_fb;
     talkHistory[aiIdx].text=reply; renderTalk();
     try{ sayText(reply, companionGender); }catch(e){}
@@ -1395,7 +1397,7 @@
     var convo=talkHistory.filter(function(m){return m.text!=="…";}).slice(-12).map(function(m){ return (m.role==='me'?"Person: ":"Companion: ")+m.text; }).join("\n");
     var prompt=sys+"\n\nConversation so far:\n"+convo+"\n\nNow write MESSAGE, MEMORY and CHAPTER:";
     var out=null; try{ out=await aiText(prompt,"default"); }catch(e){}
-    if(!out || !out.trim()){ var _nf=EN?"I'm having trouble hearing you right now — I need internet. Please check your connection and try again.":respectful("ഇപ്പോൾ എനിക്ക് നന്നായി കേൾക്കാൻ കഴിയുന്നില്ല — internet വേണം. കണക്ഷൻ നോക്കി ഒന്നുകൂടി ശ്രമിക്കൂ."); return {reply:_nf, memory:"", chapter:"Other"}; }
+    if(!out || !out.trim()){ var _nf=EN?"I'm having trouble hearing you right now — I need internet. Please check your connection and try again.":respectful("ഇപ്പോൾ എനിക്ക് നന്നായി കേൾക്കാൻ കഴിയുന്നില്ല — internet വേണം. കണക്ഷൻ നോക്കി ഒന്നുകൂടി ശ്രമിക്കൂ."); return {reply:_nf, memory:"", chapter:"Other", ok:false}; }
     var msg="", mem="", ch="Other";
     var mM=out.match(/MESSAGE:\s*([\s\S]*?)(?:\n\s*MEMORY:|$)/i); if(mM) msg=mM[1].trim();
     var mE=out.match(/MEMORY:\s*([\s\S]*?)(?:\n\s*CHAPTER:|$)/i); if(mE) mem=mE[1].trim();
@@ -1409,8 +1411,8 @@
     if(!msg){ msg=EN?"Alright, I heard you. 🙂 Do tell me more.":"ശരി, താങ്കൾ പറഞ്ഞത് ഞാൻ കേട്ടു. 🙂 ഇനി എന്തെങ്കിലും പറയൂ."; }
     if(/^(none|ഇല്ല|-|)$/i.test(mem)) mem="";
     if(!EN){ msg=await toMalayalam(msg); if(mem) mem=await toMalayalam(mem); }   // force Malayalam only in Malayalam mode
-    if(EN) return {reply:msg, memory:mem, chapter:ch, action:act, editTo:editTo};
-    return {reply:respectful(msg), memory:respectful(mem), chapter:ch, action:act, editTo:editTo};
+    if(EN) return {reply:msg, memory:mem, chapter:ch, action:act, editTo:editTo, ok:true};
+    return {reply:respectful(msg), memory:respectful(mem), chapter:ch, action:act, editTo:editTo, ok:true};
   }
   async function doSophiaAction(action, editTo){
     try{
@@ -1447,6 +1449,8 @@
   function stopTalkRec(){ talkRecOn=false; if(talkRec){ try{ talkRec.stop(); }catch(e){} } var btn=document.getElementById('talkMicBtn'); if(btn){ btn.classList.remove('rec'); btn.textContent="🎤 സംസാരിക്കൂ · Speak"; } }
   window.toggleRec=function(){ recognizing?stopRec():startRec(); };
   window.micFromMenu=function(){
+    var vt=document.getElementById('view-talk');
+    if(vt && vt.classList.contains('active')){ if(companionGender){ try{ toggleTalkRec(); }catch(e){} } return; }
     if(!document.getElementById('view-write').classList.contains('active')) showView('write'); toggleRec();
   };
   function startRec(){
@@ -1754,12 +1758,12 @@
   window.enterApp=function(){
     if(!landingVoice){ try{toast("Please choose a reading voice (👩 or 👨)");}catch(e){} return; }
     var c=document.getElementById('ackBox'); if(c && !c.checked){ try{toast("Please tick the box to continue");}catch(e){} return; }
-    settings.voice=landingVoice; saveSettings();   // chosen voice reads the questions aloud
+    settings.voice=landingVoice; saveSettings();   // chosen voice is the assistant's voice
+    companionGender=landingVoice; try{ localStorage.setItem('bio_companion',companionGender); }catch(e){}
     appEntered=true; window.appEntered=true;
     var l=document.getElementById('landing');
     if(l){ l.classList.add('hide'); setTimeout(function(){ l.style.display='none'; }, 480); }
-    showView('write');
-    setTimeout(function(){ try{ if(settings.speakQ!=='off') speakQuestion(); }catch(e){} }, 350);
+    showView('talk');   // the assistant is the home
   };
   var inIframe=false; try{ inIframe=(window.top!==window.self); }catch(e){ inIframe=true; }
   if(inIframe){ document.getElementById('iframeTip').style.display='block'; }
