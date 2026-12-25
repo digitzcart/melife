@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="32";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="33";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -1442,7 +1442,7 @@
     var convo=talkHistory.filter(function(m){return m.text!=="…";}).slice(-12).map(function(m){ return (m.role==='me'?"Person: ":"Companion: ")+m.text; }).join("\n");
     var prompt=sys+"\n\nConversation so far:\n"+convo+"\n\nNow write MESSAGE, MEMORY and CHAPTER:";
     var out=null; try{ out=await aiText(prompt,"default"); }catch(e){}
-    if(!out || !out.trim()){ var _nf=EN?"I'm having trouble hearing you right now — I need internet. Please check your connection and try again.":respectful("ഇപ്പോൾ എനിക്ക് നന്നായി കേൾക്കാൻ കഴിയുന്നില്ല — internet വേണം. കണക്ഷൻ നോക്കി ഒന്നുകൂടി ശ്രമിക്കൂ."); return {reply:_nf, memory:"", chapter:"Other", ok:false}; }
+    if(!out || !out.trim()){ var _nf=EN?"I've saved what you said. ✓ My reply is busy just now (the free AI has a limit) — please try again in a minute.":respectful("താങ്കൾ പറഞ്ഞത് ഞാൻ സേവ് ചെയ്തു. ✓ എന്റെ മറുപടി ഇപ്പോൾ തിരക്കിലാണ് (free AI-ന് ഒരു പരിധിയുണ്ട്) — ഒരു മിനിറ്റ് കഴിഞ്ഞ് ഒന്നുകൂടി ശ്രമിക്കൂ."); return {reply:_nf, memory:"", chapter:"Other", ok:false}; }
     var msg="", mem="", ch="Other";
     var mM=out.match(/MESSAGE:\s*([\s\S]*?)(?:\n\s*MEMORY:|$)/i); if(mM) msg=mM[1].trim();
     var mE=out.match(/MEMORY:\s*([\s\S]*?)(?:\n\s*CHAPTER:|$)/i); if(mE) mem=mE[1].trim();
