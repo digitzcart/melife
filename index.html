@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="3";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="4";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -1438,8 +1438,9 @@
   window.delEntry=async function(id){ if(!await uiConfirm("Remove this point?")) return; snapshot(); entries=entries.filter(function(e){return e.id!==id;}); saveEntries(); renderList(); renderLive(); toast("Removed (↶ Undo)"); };
 
   /* ---------- Full view ---------- */
-  var proseText="", proseBusy=false, consolMode="points";
-  try{ proseText=localStorage.getItem("bio_prose_v1")||""; }catch(e){}
+  var proseText="", proseBusy=false, consolMode="points", proseSig="";
+  try{ proseText=localStorage.getItem("bio_prose_v1")||""; proseSig=localStorage.getItem("bio_prose_sig")||""; }catch(e){}
+  function contentSig(){ return entries.length+"|"+entries.map(function(e){ return (e.id||"")+":"+(e.updated||0); }).join(","); }
   function renderConsol(){
     var el=document.getElementById('consol'); if(!el) return;
     if(!entries.length){ el.textContent="Nothing saved yet."; return; }
@@ -1460,7 +1461,12 @@
     document.getElementById('proseBlock').style.display=isP?'block':'none';
     document.getElementById('modePoints').className='btn small '+(isP?'ghost':'primary');
     document.getElementById('modeProse').className='btn small '+(isP?'primary':'ghost');
-    if(isP){ if(proseText) document.getElementById('prose').textContent=proseText; else makeProse(false); }
+    if(isP){
+      if(proseText){
+        var stale=(proseSig!==contentSig());
+        document.getElementById('prose').textContent=(stale?"⚠ New points were added since this was written — tap ↻ Rewrite to include everything.\n\n":"")+proseText;
+      } else { makeProse(true); }
+    }
   };
   window.makeProse=async function(force){
     if(proseBusy) return;
@@ -1495,7 +1501,8 @@
       proseEl.textContent="⚠ "+hint+"\n\n— — — (basic version below) — — —\n\n"+proseText;
       toast("Basic version shown — AI rewrite unavailable");
     }
-    try{ localStorage.setItem("bio_prose_v1",proseText); }catch(e){}
+    proseSig=contentSig();
+    try{ localStorage.setItem("bio_prose_v1",proseText); localStorage.setItem("bio_prose_sig",proseSig); }catch(e){}
     proseBusy=false;
   };
   // Offline fallback: turn the saved points into readable paragraphs, no AI, no internet.
