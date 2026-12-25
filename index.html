@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="36";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="37";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -567,6 +567,10 @@
     <input type="file" id="importFile" accept=".json,application/json" onchange="importBackup(event)">
     <p class="count" id="backupInfo" style="margin-bottom:16px"></p>
     <div class="note" style="margin-top:0"><b>Fully automatic:</b> in the Drive or OneDrive app, turn on auto-sync for a folder and save your backup there — it will sync on its own. <br><br><b>Move the app</b> to another phone: send this HTML file and open it in a browser there. No internet needed.</div>
+
+    <h2 class="sec" style="margin-top:26px">🗑️ Delete everything</h2>
+    <div class="note" style="margin-top:0">This permanently erases ALL saved points and the whole story from this phone. <b>Make a backup first</b> — this cannot be undone.</div>
+    <button class="btn" style="width:100%;background:var(--danger);color:#fff" onclick="deleteAllRecords()">🗑️ Delete all my story from this phone</button>
   </section>
 </main>
   </div>
@@ -1768,6 +1772,22 @@
   function markBackup(){ try{ localStorage.setItem('bio_backup_count',String(entries.length)); localStorage.setItem('bio_backup_time',String(Date.now())); }catch(e){} renderBackupReminder(); renderBackupInfo(); }
   function renderBackupInfo(){ var el=document.getElementById('backupInfo'); if(!el) return; var info=entries.length+" points stored on this phone"; try{ var t=parseInt(localStorage.getItem('bio_backup_time')||'0',10); if(t) info+=" · last backup "+fmtDate(t); }catch(e){} el.textContent=info; }
   function renderBackupReminder(){ var el=document.getElementById('backupReminder'); if(!el) return; var last=0; try{ last=parseInt(localStorage.getItem('bio_backup_count')||'0',10)||0; }catch(e){} var pend=entries.length-last; if(entries.length&&pend>0){ el.style.display='block'; el.innerHTML='☁️ '+pend+' point'+(pend>1?'s':'')+' not backed up yet.<button class="btn primary small" onclick="shareBackupFile()">Backup to Drive / OneDrive</button>'; } else el.style.display='none'; }
+  window.deleteAllRecords=function(){
+    if(!confirm("Delete ALL your saved story from this phone?\nThis cannot be undone — please make a backup first.")) return;
+    if(!confirm("Are you absolutely sure?\nEverything (all points and your whole story) will be erased.")) return;
+    try{
+      entries=[]; saveEntries();
+      proseText=""; proseSig="";
+      talkHistory=[]; lastChatEntryId=null;
+      try{ localStorage.removeItem("bio_prose_v1"); localStorage.removeItem("bio_prose_sig"); localStorage.removeItem(LS_DRAFT); localStorage.removeItem('bio_backup_count'); localStorage.removeItem('bio_backup_time'); }catch(e){}
+      try{ renderList(); }catch(e){}
+      try{ renderLive(); }catch(e){}
+      try{ renderConsol(); }catch(e){}
+      try{ renderBackupInfo(); renderBackupReminder(); }catch(e){}
+      try{ renderTalk(); }catch(e){}
+      toast("All records deleted from this phone ✓");
+    }catch(e){ toast("Could not delete — please try again"); }
+  };
   async function downloadFile(name,content,type){
     if(window.claude && typeof window.claude.use==='function'){ try{ var dl=await window.claude.use("downloads"); if(dl){ await dl.save({filename:name, data:content}); return; } }catch(e){} }
     var blob=new Blob([content],{type:type+";charset=utf-8"}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},500);
