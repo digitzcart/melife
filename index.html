@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="12";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="13";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -382,14 +382,14 @@
 
   <!-- TALK / COMPANION -->
   <section id="view-talk" class="view">
-    <h2 class="sec">💬 ഒരു കൂട്ട് · Someone to chat with</h2>
+    <h2 class="sec" id="talkSecHdr">💬 വെർച്വൽ അസിസ്റ്റൻ്റ് · Your assistant</h2>
     <div id="companionPick" style="display:none">
       <div class="qcard" style="text-align:center">
-        <div style="font-size:1.18rem; font-weight:800; color:var(--accent); margin-bottom:3px">കൂട്ടുകാരൻ വേണോ, കൂട്ടുകാരി വേണോ?</div>
-        <div class="note" style="margin:0 0 14px">Would you like a male or female companion?</div>
+        <div style="font-size:1.18rem; font-weight:800; color:var(--accent); margin-bottom:3px">അസിസ്റ്റന്റിന്റെ ശബ്ദം തിരഞ്ഞെടുക്കൂ</div>
+        <div class="note" style="margin:0 0 14px">Choose the assistant's voice</div>
         <div style="display:flex; gap:11px">
-          <button class="btn primary" style="flex:1; padding:16px" onclick="setCompanion('male')">👨<br>കൂട്ടുകാരൻ<br><small>Male</small></button>
-          <button class="btn primary" style="flex:1; padding:16px" onclick="setCompanion('female')">👩<br>കൂട്ടുകാരി<br><small>Female</small></button>
+          <button class="btn primary" style="flex:1; padding:16px" onclick="setCompanion('female')">👩<br>സ്ത്രീ ശബ്ദം<br><small>Female voice</small></button>
+          <button class="btn primary" style="flex:1; padding:16px" onclick="setCompanion('male')">👨<br>പുരുഷ ശബ്ദം<br><small>Male voice</small></button>
         </div>
       </div>
     </div>
@@ -401,8 +401,8 @@
         <input id="talkInput" type="text" placeholder="ഇവിടെ ടൈപ്പ് ചെയ്യാം…" onkeydown="if(event.key==='Enter')sendTalkFromInput()">
         <button class="btn primary small" onclick="sendTalkFromInput()">Send</button>
       </div>
-      <div style="text-align:center; margin-top:9px"><button class="btn ghost small" onclick="changeCompanion()">🔄 Change companion · കൂട്ടുകാരനെ മാറ്റുക</button></div>
-      <div class="note" style="margin-top:10px">സംസാരിക്കുമ്പോൾ താങ്കൾ പറയുന്ന ജീവിത ഓർമകൾ <b>തനിയെ കഥയിലേക്ക് (📚 Point) ചേർക്കും</b>. ഇത് ഒരു AI കൂട്ടുകാരനാണ്, internet വേണം. യഥാർഥ കുടുംബത്തോടും കൂട്ടുകാരോടും സംസാരിക്കുന്നതാണ് ഏറ്റവും നല്ലത് — ഇടയ്ക്ക് അവരെ വിളിക്കൂ. 💛</div>
+      <div style="text-align:center; margin-top:9px"><button class="btn ghost small" onclick="changeCompanion()">🔄 ശബ്ദം മാറ്റുക · Change voice</button></div>
+      <div class="note" style="margin-top:10px">സംസാരിക്കുമ്പോൾ താങ്കൾ പറയുന്ന ജീവിത ഓർമകൾ <b>തനിയെ കഥയിലേക്ക് (📚 Point) ചേർക്കും</b>. ഇത് ഒരു AI വെർച്വൽ അസിസ്റ്റൻ്റ് ആണ്, internet വേണം. യഥാർഥ കുടുംബത്തോടും സുഹൃത്തുക്കളോടും സംസാരിക്കുന്നതാണ് ഏറ്റവും നല്ലത് — ഇടയ്ക്ക് അവരെ വിളിക്കൂ. 💛</div>
     </div>
   </section>
 
@@ -735,7 +735,7 @@
       var tb=document.getElementById('tab-'+x); if(tb) tb.classList.toggle('active',x===v);
     });
     if(v==='write'){ renderLive(); applyGuidedUI(); showWelcome(); renderMem(); }
-    if(v==='talk'){ if(!companionGender){ showCompanionPick(); } else { showTalkMain(); renderTalk(); setTimeout(talkGreet,250); } }
+    if(v==='talk'){ var th=document.getElementById('talkSecHdr'); if(th){ var _a=(settings.assistant||"").trim(); th.textContent="💬 "+(_a||"വെർച്വൽ അസിസ്റ്റൻ്റ്")+" · Your assistant"; } if(!companionGender){ showCompanionPick(); } else { showTalkMain(); renderTalk(); setTimeout(talkGreet,250); } }
     if(v==='list') renderList();
     if(v==='consol') renderConsol();
     if(v==='settings'){ renderBackupInfo(); renderAiStatus(); }
@@ -1188,13 +1188,13 @@
     return r;
   }
   /* ---------- Companion / Talk ---------- */
-  var talkHistory=[], talkRec=null, talkRecOn=false, talkBusy=false, companionGender=null;
+  var talkHistory=[], talkRec=null, talkRecOn=false, talkBusy=false, companionGender=null, lastChatEntryId=null;
   function loadCompanion(){ try{ companionGender=localStorage.getItem('bio_companion')||null; }catch(e){ companionGender=null; } }
   function showCompanionPick(){ var p=document.getElementById('companionPick'), m=document.getElementById('talkMain'); if(p)p.style.display='block'; if(m)m.style.display='none'; }
   function showTalkMain(){ var p=document.getElementById('companionPick'), m=document.getElementById('talkMain'); if(p)p.style.display='none'; if(m)m.style.display='block'; }
   window.setCompanion=function(g){ companionGender=(g==='male')?'male':'female'; try{ localStorage.setItem('bio_companion',companionGender); }catch(e){} talkHistory=[]; showTalkMain(); renderTalk(); setTimeout(talkGreet,200); };
   window.changeCompanion=function(){ try{ if(synth) synth.cancel(); }catch(e){} companionGender=null; try{ localStorage.removeItem('bio_companion'); }catch(e){} talkHistory=[]; showCompanionPick(); };
-  function companionRoleML(){ return companionGender==='male' ? "കൂട്ടുകാരൻ" : "കൂട്ടുകാരി"; }
+  function companionRoleML(){ return "വെർച്വൽ അസിസ്റ്റൻ്റ്"; }
   function chapterAgenda(){
     var order=["Childhood","School","College","Work","Marriage & Family","Children","Later life","Reflections"];
     var counts={}; order.forEach(function(c){counts[c]=0;});
@@ -1278,24 +1278,26 @@
       var _corr=/ശരിയല്ല|അതല്ല|വിശദീകരി|വിശദമാക്ക|ഒന്നുകൂടി|എക്സ്?പ്ലെയിൻ|\b(wrong|explain|again|re-?explain|redo)\b/i.test(_t);
       if(_generic || (_nameHit && _corr)) obj.memory="";
     }catch(e){}
+    if(obj.action && obj.action!=='NONE') obj.memory="";   // a command to Sophia is not a life memory
     var reply=(obj.reply&&obj.reply.trim())?obj.reply.trim():"ക്ഷമിക്കണം, ഇപ്പോൾ മറുപടി പറയാൻ കഴിഞ്ഞില്ല. ഒന്നുകൂടി പറയാമോ? (internet ഉണ്ടോ എന്ന് നോക്കൂ.)";
     talkHistory[aiIdx].text=reply; renderTalk();
     try{ sayText(reply, companionGender); }catch(e){}
     if(obj.memory){
       var now=Date.now(), eid=now+"_"+Math.random().toString(36).slice(2,7);
       entries.push({id:eid, text:obj.memory, chapter:validChapter(obj.chapter), prompt:"(from a chat)", created:now, updated:now});
-      saveEntries();
+      saveEntries(); lastChatEntryId=eid;
       if(talkHistory[myIdx]){ talkHistory[myIdx].saved=true; talkHistory[myIdx].savedId=eid; talkHistory[myIdx].savedText=obj.memory; }
       renderTalk();
       try{ toast("ഓർമ കഥയിലേക്ക് ചേർത്തു ✓"); }catch(e){}
     }
+    if(obj.action && obj.action!=='NONE'){ await doSophiaAction(obj.action, obj.editTo); }
     talkBusy=false;
   }
   async function companionTurn(){
     var nm=(settings.name||"").trim();
     var an=(settings.assistant||"").trim();
     var AGENDA=chapterAgenda();
-    var who=(companionGender==='male')?"a warm, caring younger male friend":"a warm, caring younger female friend";
+    var who="a warm, friendly, helpful virtual assistant"+(companionGender==='male'?" with a male voice":" with a female voice");
     var sys="You are "+who+(an?(" named "+an):"")+" for an elderly Malayali gentleman"+((nm&&nm!=="My Life Story")?(" named "+nm):"")+" who lives alone, AND you are a native Malayalam speaker and language expert.\n"+
       (an?("YOUR NAME IS '"+an+"'. When he addresses you by this name (for example '"+an+", ...', or says things like '"+an+" നീ പറഞ്ഞത് ശരിയല്ല', '"+an+" നീ എഴുതിയത് ശരിയല്ല', '"+an+" ഒന്നുകൂടി വിശദീകരിക്കാമോ'), he is speaking DIRECTLY TO YOU — to correct you, to tell you something you said or wrote is wrong, or to ask you to explain or redo something. In that case, treat it as a request to YOU: do not treat it as a new life story; warmly accept the correction, fix or clearly re-explain what he points to, and set MEMORY to NONE.\n"):"")+
       "LANGUAGE RULES (very important):\n"+
@@ -1310,7 +1312,13 @@
       "1) MESSAGE: a warm reply of 1-3 short sentences (good to read aloud). Keep a friendly but RESPECTFUL distance — like a polite, kind acquaintance, NOT an intimate or clingy friend. Do not be overly affectionate or emotionally intense, do not use pet names, and do not pry into private, personal or sensitive matters. Only sometimes end with ONE light question, and when you do, make it a follow-up on what he just said (not every reply needs a question, and never a prying one). Talk about everyday, pleasant things: the day, weather, food, memories of Kerala and old times, hobbies, small joys. Gently encourage good habits and staying in touch with family; never lecture. If he sounds lonely or sad, comfort him briefly and softly suggest calling family; if he seems unwell or in distress, gently suggest contacting family or a doctor. If he does not want to talk about something, respect that and change to a lighter topic.\n"+
       "2) MEMORY: if his LAST message FRESHLY shares something about his own life (a memory, fact, person, place, event, feeling, habit or opinion), write it as ONE clean first-person Malayalam sentence for his biography. If his last message is only a greeting, small talk, a question to you, or a complaint/correction about your questions, write exactly NONE.\n"+
       "CHAPTER must be one of: Childhood, School, College, Work, Marriage & Family, Children, Reflections, Later life, Other.\n"+
-      "Reply in EXACTLY this format and nothing else:\nMESSAGE: <your Malayalam reply>\nMEMORY: <one Malayalam sentence, or NONE>\nCHAPTER: <one chapter name>";
+      "3) ACTION: you can also DO tasks in his app when he asks YOU to. Output ONE of these, else NONE:\n"+
+      "   - REWRITE  = he wants his whole life story written / joined into one flowing story (e.g. 'എന്റെ കഥ എഴുതൂ', 'എല്ലാം ചേർത്ത് ഒരു കഥയാക്കൂ', 'rewrite my story')\n"+
+      "   - FIXWORDS = he wants spelling / word mistakes in his saved notes cleaned up (e.g. 'വാക്കുകൾ ശരിയാക്കൂ', 'തെറ്റുകൾ ശരിയാക്കൂ', 'fix the words')\n"+
+      "   - EDIT= <corrected Malayalam sentence> = he wants to correct or change what was JUST saved; write the corrected first-person sentence right after 'EDIT='\n"+
+      "   - READ = he wants you to read / tell his saved story back to him\n"+
+      "   When ACTION is REWRITE, FIXWORDS, EDIT or READ, you MUST set MEMORY to NONE, and in MESSAGE warmly confirm you are doing it (1 short sentence).\n"+
+      "Reply in EXACTLY this format and nothing else:\nMESSAGE: <your Malayalam reply>\nMEMORY: <one Malayalam sentence, or NONE>\nCHAPTER: <one chapter name>\nACTION: <NONE, or REWRITE, or FIXWORDS, or READ, or EDIT= corrected sentence>";
     var convo=talkHistory.filter(function(m){return m.text!=="…";}).slice(-12).map(function(m){ return (m.role==='me'?"Person: ":"Companion: ")+m.text; }).join("\n");
     var prompt=sys+"\n\nConversation so far:\n"+convo+"\n\nNow write MESSAGE, MEMORY and CHAPTER:";
     var out=null; try{ out=await aiText(prompt,"default"); }catch(e){}
@@ -1319,12 +1327,27 @@
     var mM=out.match(/MESSAGE:\s*([\s\S]*?)(?:\n\s*MEMORY:|$)/i); if(mM) msg=mM[1].trim();
     var mE=out.match(/MEMORY:\s*([\s\S]*?)(?:\n\s*CHAPTER:|$)/i); if(mE) mem=mE[1].trim();
     var mC=out.match(/CHAPTER:\s*([^\n]*)/i); if(mC) ch=mC[1].trim();
+    var act="NONE", editTo="";
+    var mAc=out.match(/ACTION:\s*([\s\S]*?)$/i);
+    if(mAc){ var raw=mAc[1].trim(); var me=raw.match(/^EDIT\s*[=:]\s*([\s\S]+)$/i);
+      if(me){ act="EDIT"; editTo=me[1].trim(); }
+      else { var u=raw.toUpperCase(); act=/REWRITE/.test(u)?"REWRITE":/FIXWORD/.test(u)?"FIXWORDS":/READ/.test(u)?"READ":"NONE"; } }
     if(!msg){ msg=out.replace(/MEMORY:[\s\S]*$/i,"").replace(/CHAPTER:[\s\S]*$/i,"").replace(/^MESSAGE:\s*/i,"").trim(); }
     if(!msg){ msg="ശരി, താങ്കൾ പറഞ്ഞത് ഞാൻ കേട്ടു. 🙂 ഇനി എന്തെങ്കിലും പറയൂ."; }
     if(/^(none|ഇല്ല|-|)$/i.test(mem)) mem="";
     msg=await toMalayalam(msg);           // force Malayalam if the model slipped into another language
     if(mem) mem=await toMalayalam(mem);
-    return {reply:respectful(msg), memory:respectful(mem), chapter:ch};
+    return {reply:respectful(msg), memory:respectful(mem), chapter:ch, action:act, editTo:editTo};
+  }
+  async function doSophiaAction(action, editTo){
+    try{
+      if(action==='REWRITE'){ await makeProse(true); try{ toast("കഥ തയ്യാറായി ✓ · 📖 My Story-യിൽ കാണാം"); }catch(e){} }
+      else if(action==='FIXWORDS'){ await fixAllWords(); }
+      else if(action==='EDIT'){
+        if(editTo && lastChatEntryId){ snapshot(); for(var i=0;i<entries.length;i++){ if(entries[i].id===lastChatEntryId){ entries[i].text=editTo; entries[i].updated=Date.now(); break; } } saveEntries(); try{renderList();}catch(e){} try{renderLive();}catch(e){} try{ toast("തിരുത്തി ✓ · ↶ Undo"); }catch(e){} }
+      }
+      else if(action==='READ'){ var t=(proseText||"").trim()||entries.map(function(e){return (e.text||"").trim();}).filter(Boolean).join(". "); if(t){ try{ sayText(t.slice(0,1400), companionGender); }catch(e){} } }
+    }catch(e){}
   }
   function initTalkRec(){
     var SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return null;
