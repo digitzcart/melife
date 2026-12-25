@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="10";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="11";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -166,6 +166,9 @@
   .landing-ack{display:flex; gap:11px; align-items:flex-start; text-align:left; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.32); border-radius:14px; padding:13px 15px; margin:0 0 20px; font-size:.9rem; line-height:1.45; cursor:pointer}
   .landing-ack input{width:26px; height:26px; flex:0 0 auto; margin-top:1px; accent-color:#fff; cursor:pointer}
   .landing-ack .ack-ml{display:block; margin-top:6px; opacity:.95}
+  .landing-assist{text-align:left; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.32); border-radius:14px; padding:13px 15px; margin:0 0 16px}
+  .landing-assist label{display:block; font-size:.9rem; font-weight:700; line-height:1.4; margin-bottom:9px}
+  .landing-assist input{width:100%; box-sizing:border-box; border:none; border-radius:10px; padding:13px 14px; font-size:1.1rem; font-family:inherit; color:#2d231e}
   .landing-btn:disabled{opacity:.45; cursor:not-allowed}
   .qtop{display:flex; justify-content:space-between; align-items:center; margin-bottom:6px}
   .qchap{background:var(--accent2); color:#fff; font-size:.75rem; font-weight:700; padding:3px 11px; border-radius:20px}
@@ -251,6 +254,10 @@
     <div class="landing-name">Melife</div>
     <div class="landing-ml" id="landML">ഓരോ ജീവിതവും ഒരു കഥയാണ്.</div>
     <div class="landing-en" id="landEN">Every life is a story worth telling.</div>
+    <div class="landing-assist">
+      <label for="assistName">🤝 Give your helper a name · നിങ്ങളുടെ സഹായിക്ക് ഒരു പേര് കൊടുക്കൂ</label>
+      <input id="assistName" type="text" maxlength="20" placeholder="e.g., Sophia / സോഫിയ">
+    </div>
     <label class="landing-ack">
       <input type="checkbox" id="ackBox" onchange="ackChg()">
       <span><b>ℹ️ Please note:</b> My biography is stored on this phone. I am responsible for backing it up to my personal Drive (Google Drive / OneDrive) for safety.</span>
@@ -574,7 +581,7 @@
   var LS_ENTRIES="bio_entries_v1", LS_DRAFT="bio_draft_v1";
   var entries=[], recognizing=false, recog=null, baseText="";
   var commitTimer=null, IDLE_MS=4000, prevSnapshot=null;
-  var settings={pause:4000, lang:"ml-IN", fontSize:"large", theme:"warm", name:"My Life Story", guided:true, speakQ:"on", voice:"female", aikey:"", aimodel:"gpt-4o", anthkey:"", anthmodel:"claude-3-5-haiku-latest", gemkey:"", gemmodel:"gemini-2.5-flash"};
+  var settings={pause:4000, lang:"ml-IN", fontSize:"large", theme:"warm", name:"My Life Story", assistant:"സോഫിയ", guided:true, speakQ:"on", voice:"female", aikey:"", aimodel:"gpt-4o", anthkey:"", anthmodel:"claude-3-5-haiku-latest", gemkey:"", gemmodel:"gemini-2.5-flash"};
 
   var CHAPTERS=["Childhood","School","College","Work","Marriage & Family","Children","Reflections","Later life","Other"];
   var QUESTIONS=[
@@ -1240,7 +1247,8 @@
   function talkGreet(){
     if(talkHistory.length){ renderTalk(); return; }
     var nm=(settings.name||"").trim(); var hi=(nm&&nm!=="My Life Story")?(nm+", "):"";
-    talkHistory.push({role:'ai', text:"നമസ്കാരം "+hi+"സുഖമാണോ? ഞാൻ താങ്കളുടെ "+companionRoleML()+" ആണ്. ഇന്ന് എങ്ങനെയുണ്ട്? എന്തെങ്കിലും പറയൂ."});
+    var an=(settings.assistant||"").trim(); var iam=an?("ഞാൻ "+an+", താങ്കളുടെ "+companionRoleML()+" ആണ്."):("ഞാൻ താങ്കളുടെ "+companionRoleML()+" ആണ്.");
+    talkHistory.push({role:'ai', text:"നമസ്കാരം "+hi+"സുഖമാണോ? "+iam+" ഇന്ന് എങ്ങനെയുണ്ട്? എന്തെങ്കിലും പറയൂ."});
     renderTalk();  /* welcome shows as text; no auto-play */
   }
   window.sendTalkFromInput=function(){ var i=document.getElementById('talkInput'); var t=(i.value||"").trim(); if(!t) return; i.value=""; sendTalk(t); };
@@ -1254,9 +1262,11 @@
     if(!obj) obj={reply:"", memory:"", chapter:"Other"};
     // Safety net: if he is correcting the companion / asking why it changed the question,
     // don't save that turn as a biography memory — it is directed AT the AI.
-    try{ var _t=text||"";
-      var _meta=/(വേറെ|വീണ്ടും)[\s\S]{0,14}ചോദി/.test(_t)||/ചോദി[\s\S]{0,14}(വേറെ|വീണ്ടും)/.test(_t)||/മനസ(്സ)?ിലായില്ല|കേട്ടില്ല|അതല്ല[\s\S]{0,16}ചോദി/.test(_t)||/(why)[\s\S]{0,20}(ask|asking)/i.test(_t)||/(not what|did(n't| not) (hear|understand|listen)|already (told|said))/i.test(_t);
-      if(_meta) obj.memory="";
+    try{ var _t=text||""; var _an=(settings.assistant||"").trim();
+      var _generic=/(വേറെ|വീണ്ടും)[\s\S]{0,14}ചോദി/.test(_t)||/ചോദി[\s\S]{0,14}(വേറെ|വീണ്ടും)/.test(_t)||/മനസ(്സ)?ിലായില്ല|കേട്ടില്ല|അതല്ല[\s\S]{0,16}ചോദി/.test(_t)||/(why)[\s\S]{0,20}(ask|asking)/i.test(_t)||/(not what|did(n't| not) (hear|understand|listen)|already (told|said))/i.test(_t);
+      var _nameHit=_an && new RegExp('(^|[\\s,.;:!?"\u2018\u2019])'+_an.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(_t);
+      var _corr=/ശരിയല്ല|അതല്ല|വിശദീകരി|വിശദമാക്ക|ഒന്നുകൂടി|എക്സ്?പ്ലെയിൻ|\b(wrong|explain|again|re-?explain|redo)\b/i.test(_t);
+      if(_generic || (_nameHit && _corr)) obj.memory="";
     }catch(e){}
     var reply=(obj.reply&&obj.reply.trim())?obj.reply.trim():"ക്ഷമിക്കണം, ഇപ്പോൾ മറുപടി പറയാൻ കഴിഞ്ഞില്ല. ഒന്നുകൂടി പറയാമോ? (internet ഉണ്ടോ എന്ന് നോക്കൂ.)";
     talkHistory[aiIdx].text=reply; renderTalk();
@@ -1273,8 +1283,10 @@
   }
   async function companionTurn(){
     var nm=(settings.name||"").trim();
+    var an=(settings.assistant||"").trim();
     var who=(companionGender==='male')?"a warm, caring younger male friend":"a warm, caring younger female friend";
-    var sys="You are "+who+" for an elderly Malayali gentleman"+((nm&&nm!=="My Life Story")?(" named "+nm):"")+" who lives alone, AND you are a native Malayalam speaker and language expert.\n"+
+    var sys="You are "+who+(an?(" named "+an):"")+" for an elderly Malayali gentleman"+((nm&&nm!=="My Life Story")?(" named "+nm):"")+" who lives alone, AND you are a native Malayalam speaker and language expert.\n"+
+      (an?("YOUR NAME IS '"+an+"'. When he addresses you by this name (for example '"+an+", ...', or says things like '"+an+" നീ പറഞ്ഞത് ശരിയല്ല', '"+an+" നീ എഴുതിയത് ശരിയല്ല', '"+an+" ഒന്നുകൂടി വിശദീകരിക്കാമോ'), he is speaking DIRECTLY TO YOU — to correct you, to tell you something you said or wrote is wrong, or to ask you to explain or redo something. In that case, treat it as a request to YOU: do not treat it as a new life story; warmly accept the correction, fix or clearly re-explain what he points to, and set MEMORY to NONE.\n"):"")+
       "LANGUAGE RULES (very important):\n"+
       "- Write ONLY in clear, natural, grammatically PERFECT Malayalam, exactly as a warm, educated Malayali would really speak.\n"+
       "- Never write broken, literal, word-by-word or machine-translated Malayalam, and never use wrong word order. Use correct verb endings and sandhi. Keep sentences short and simple.\n"+
@@ -1620,9 +1632,11 @@
   /* ---------- boot ---------- */
   loadSettings(); load(); applySettings(); applyGuidedUI(); renderLive(); updateUndo(); loadUserPhotos(); loadCompanion(); renderMem();
   (function(){ var vl=document.getElementById('verLabel'); if(vl) vl.textContent="v"+(window.APP_BUILD||"1"); })();
+  (function(){ var ai=document.getElementById('assistName'); if(ai && !ai.value) ai.value=settings.assistant||""; })();
   showWelcome();
   window.enterApp=function(){
     var c=document.getElementById('ackBox'); if(c && !c.checked){ try{toast("Please tick the box to continue");}catch(e){} return; }
+    var an=document.getElementById('assistName'); if(an){ settings.assistant=(an.value||"").trim(); saveSettings(); }
     appEntered=true;
     var l=document.getElementById('landing');
     if(l){ l.classList.add('hide'); setTimeout(function(){ l.style.display='none'; }, 480); }
