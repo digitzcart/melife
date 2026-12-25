@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="6";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="7";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -564,6 +564,7 @@
   var BUILTIN_ANTH_KEY = "";        // Anthropic (Claude) key, e.g. "sk-ant-....."
   var BUILTIN_ANTH_MODEL = "claude-3-5-haiku-latest";
   var BUILTIN_GEM_KEY = "";         // Google Gemini key (FREE tier), e.g. "AIza....." or "AQ....."
+  var BUILTIN_PROXY_URL = "";       // optional secure proxy (Cloudflare Worker) that holds the key secretly; set this and NO device key is needed, works on every phone
   var BUILTIN_GEM_MODEL = "gemini-2.5-flash";
 
   var LS_ENTRIES="bio_entries_v1", LS_DRAFT="bio_draft_v1";
@@ -770,6 +771,13 @@
       body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
     });
   }
+  async function proxyChat(prompt){
+    if(!BUILTIN_PROXY_URL) return null;
+    var r=await fetch(BUILTIN_PROXY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt})});
+    if(!r.ok) throw new Error("proxy HTTP "+r.status);
+    var j=await r.json();
+    return (j && (j.text||j.reply||j.output||((j.candidates)?parseGem(j):""))) || "";
+  }
   async function geminiChat(prompt){
     var key=effGemKey(); if(!key) return null;
     var model=effGemModel();
@@ -830,6 +838,8 @@
     return t;
   }
   async function aiText(prompt, tier){
+    // 0) Secure proxy (key kept secret on a Worker) — works on any device with no key
+    if(BUILTIN_PROXY_URL){ try{ var px=await proxyChat(prompt); if(px) return px; }catch(e){} }
     // 1) Claude (free, on the Claude link)
     if(window.claude && typeof window.claude.use==='function'){
       try{ var s=await window.claude.use("sample"); if(s){ var res=await s(prompt,{modelTier:tier||"default"}); if(res&&res.text) return res.text; } }catch(e){}
@@ -863,14 +873,15 @@
     var gkEl=document.getElementById('setGemkey'); if(gkEl && gkEl.value.trim()) setSetting('gemkey', gkEl.value.trim());
     var gmEl=document.getElementById('setGemModel'); if(gmEl && gmEl.value.trim()) setSetting('gemmodel', gmEl.value.trim());
     var el=document.getElementById('aiTestResult'); if(el){ el.style.display='block'; el.textContent="Testing… please wait."; }
-    if(!(effGemKey()||effAnthKey()||effKey()) && !window.claude){
+    if(!(effGemKey()||effAnthKey()||effKey()) && !window.claude && !BUILTIN_PROXY_URL){
       if(el) el.textContent="No AI key found here. Paste your Gemini key (it starts with AIza or AQ.) in the box above, then tap Test again. Note: a key is saved only on THIS website — add it on the live site (https://digitzcart.github.io/melife/), not inside the Claude preview.";
       return;
     }
     var prompt="Reply in one short line in Malayalam to confirm you are working.";
     try{
       var out=null, via="";
-      if(effGemKey()){ via="Google Gemini (free)"; out=await geminiChat(prompt); }
+      if(BUILTIN_PROXY_URL){ via="secure proxy"; out=await proxyChat(prompt); }
+      else if(effGemKey()){ via="Google Gemini (free)"; out=await geminiChat(prompt); }
       else if(effAnthKey()){ via="Anthropic (Claude)"; out=await anthropicChat(prompt); }
       else if(effKey()){ via="OpenAI (ChatGPT)"; out=await openaiChat(prompt); }
       else { via="Claude"; out=await aiText(prompt,"default"); }
@@ -897,7 +908,7 @@
   function renderAiStatus(){
     var st=document.getElementById('aiStatus'), box=document.getElementById('aiKeyBox'); if(!st) return;
     var onClaude = window.claude && typeof window.claude.use==='function';
-    var hasBuiltin = ((BUILTIN_GEM_KEY||"")+(BUILTIN_ANTH_KEY||"")+(BUILTIN_AI_KEY||"")).trim();
+    var hasBuiltin = ((BUILTIN_PROXY_URL||"")+(BUILTIN_GEM_KEY||"")+(BUILTIN_ANTH_KEY||"")+(BUILTIN_AI_KEY||"")).trim();
     if(onClaude){ st.innerHTML="✓ <b>AI connected automatically</b> on this Claude page. <i>To use AI on your own host too, add a free Google Gemini key below.</i>"; }
     else if(effGemKey()){ st.innerHTML="✓ <b>AI connected</b> with your Google Gemini key (free tier)."; }
     else if(effAnthKey()){ st.innerHTML="✓ <b>AI connected</b> with your Anthropic (Claude) key."; }
@@ -1483,7 +1494,8 @@
       "Output only the story in Malayalam, with blank lines between paragraphs. No English, no preamble.\n\n"+body;
     var out="", aiok=false, failMsg="";
     try{
-      if(sample){ var res=await sample(prompt,{ modelTier:"default", onText:function(o){ proseEl.textContent=o.text||"Writing... ✍️"; } }); out=(res&&res.text)?res.text:""; }
+      if(BUILTIN_PROXY_URL){ out=(await proxyChat(prompt))||""; }
+      else if(sample){ var res=await sample(prompt,{ modelTier:"default", onText:function(o){ proseEl.textContent=o.text||"Writing... ✍️"; } }); out=(res&&res.text)?res.text:""; }
       else if(effGemKey()){ out=(await geminiChat(prompt))||""; }
       else if(effAnthKey()){ out=(await anthropicChat(prompt))||""; }
       else if(effKey()){ out=(await openaiChat(prompt))||""; }
