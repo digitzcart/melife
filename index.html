@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="5";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="6";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){ try{
     fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
@@ -267,7 +267,7 @@
       <button id="tab-talk" title="Talk / companion" onclick="showView('talk')"><span class="ic">💬</span><span class="lbl">Talk</span></button>
       <button id="tab-write" class="active" title="Write" onclick="showView('write')"><span class="ic">✍️</span><span class="lbl">Write</span></button>
       <button id="tab-list" title="Point" onclick="showView('list')"><span class="ic">📚</span><span class="lbl">Point</span></button>
-      <button id="tab-consol" title="Saved points" onclick="showView('consol')"><span class="ic">💾</span><span class="lbl">Saved</span></button>
+      <button id="tab-consol" title="My Story — all points joined into one story" onclick="showView('consol')"><span class="ic">📖</span><span class="lbl">Story</span></button>
       <button id="tab-help" title="Help (hold to open Settings)" onclick="showView('help')"><span class="ic">❓</span><span class="lbl">Help</span></button>
     </nav>
   </aside>
@@ -321,7 +321,7 @@
 
   <!-- LIST -->
   <section id="view-list" class="view">
-    <h2 class="sec">Saved points</h2>
+    <h2 class="sec">📚 Your points</h2>
     <input id="searchBox" class="searchbox" type="search" placeholder="🔎 Search points..." oninput="renderList()">
     <div style="margin-bottom:10px"><button class="btn primary small" onclick="fixAllWords()">✨ Fix all words (AI)</button> &nbsp; <a href="#" id="undoList" onclick="undo();return false;" style="display:none; color:var(--accent); font-weight:600; text-decoration:none">↶ Undo last change</a></div>
     <div id="entries"></div>
@@ -341,7 +341,7 @@
 
   <!-- CONSOLIDATED -->
   <section id="view-consol" class="view">
-    <h2 class="sec">Full biography</h2>
+    <h2 class="sec">📖 My Story</h2>
     <div class="row" style="margin-top:0;margin-bottom:12px">
       <button class="btn primary small" id="modePoints" onclick="setConsolMode('points')" style="flex:1">📝 Points</button>
       <button class="btn ghost small" id="modeProse" onclick="setConsolMode('prose')" style="flex:1">✨ Prose (AI)</button>
@@ -412,7 +412,7 @@
       <b>Tabs:</b><br>
       <b>✍️ Write</b> — answer questions by voice.<br>
       <b>📚 Point</b> — see, search, edit, reorder, join, listen; <b>↶ Undo</b> fixes mistakes.<br>
-      <b>💾 Saved points</b> — the whole biography by chapter, as points or AI prose, with Listen and <b>📄 PDF</b>.<br>
+      <b>📖 Story</b> — all your points joined into one story (as points or AI-rewritten prose), with Listen and <b>📄 PDF</b>.<br>
       <b>⚙️ Settings (owner only, hidden)</b> — to keep things simple it is not in the menu. To open it, <b>press and hold the ❓ Help button for one second</b>. Name, pause, voice, text size, theme, Backup and the AI key are there.
     </div>
     <div class="note"><b>Voice tips:</b> the keyboard <b>🎤</b> works almost everywhere. The big mic works best in <b>Chrome</b> (allow the microphone). Speech-to-text and AI Prose need <b>internet</b>; everything else works offline.</div>
