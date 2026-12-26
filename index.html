@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="40";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="41";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -1581,13 +1581,24 @@
     }
     return pool[0];
   }
+  function voiceGender(v){
+    if(!v) return '';
+    var n=(v.name||''), g=((v.gender||'')+'').toLowerCase();
+    var fem=/female|woman|samantha|victoria|veena|lekha|tessa|fiona|karen|moira|zira|susan|priya|aditi|raveena|neerja|google.*female/i;
+    var mal=/\bmale\b|\bman\b|daniel|alex|rishi|david|mark|hemant|ravi|google.*male/i;
+    if(g==='male'||mal.test(n)) return 'male';
+    if(g==='female'||fem.test(n)) return 'female';
+    return '';
+  }
   function _speakRaw(text, voice, gender){
     if(!text||!text.trim()) return;
     try{ synth.cancel(); }catch(e){}
     var u=new SpeechSynthesisUtterance(text);
     if(voice){ u.voice=voice; u.lang=voice.lang; } else { u.lang="en-US"; }
-    var g=gender||settings.voice;
-    u.rate=0.72; u.pitch=(g==='male')?0.76:(g==='female'?1.14:0.95); u.volume=0.85;
+    var want=gender||settings.voice, vg=voiceGender(voice), pitch=0.95, rate=0.72;
+    if(want==='male'){ pitch=(vg==='male')?0.9:0.5; }            /* female/unknown base → drop hard to sound male */
+    else if(want==='female'){ pitch=(vg==='male')?1.45:1.12; }   /* male base → raise hard to sound female */
+    u.rate=rate; u.pitch=pitch; u.volume=0.85;
     u.onerror=function(ev){ var er=(ev&&ev.error)||""; if(er && er!=="interrupted" && er!=="canceled" && er!=="not-allowed") toast("Tap 🔊 again. For Malayalam, add a voice in phone Settings → Text-to-speech."); };
     setTimeout(function(){ try{ synth.resume(); synth.speak(u); }catch(e){} }, 90);
   }
