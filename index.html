@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="42";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="43";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -1598,6 +1598,11 @@
     function anyIn(b){ return vs.some(function(v){ return v.lang && v.lang.toLowerCase().indexOf(b)===0 && voiceGender(v)===want; }); }
     return anyIn(base) || anyIn('en');
   }
+  function openTTSSettings(){
+    /* Web apps cannot install a system voice; this just deep-links to the phone's TTS settings (Android/Chrome). */
+    var tries=["intent:#Intent;action=com.android.settings.TTS_SETTINGS;end","intent:#Intent;action=android.settings.TTS_SETTINGS;end"];
+    try{ window.location.href=tries[0]; }catch(e){ try{ window.location.href=tries[1]; }catch(e2){} }
+  }
   var _maleWarned=false;
   function warnMaleVoice(force){
     if(!synth) return;
@@ -1605,7 +1610,7 @@
       if(hasGenderVoice('male')) return;
       if(_maleWarned && !force) return;
       _maleWarned=true;
-      uiConfirm("ഈ ഫോണിൽ പ്രത്യേക പുരുഷ ശബ്ദം ഇല്ല. ശരിയായ ആൺ ശബ്ദത്തിന് ഫോൺ Settings → Text-to-speech (Google TTS) → Malayalam-ൽ male voice download ചെയ്യുക. അതുവരെ കനം കൂട്ടിയ ശബ്ദം ഉപയോഗിക്കും.  •  No separate MALE voice is installed on this phone. For a real male voice, open phone Settings → Text-to-speech → install a Malayalam male voice. Until then a deeper voice is used.");
+      uiConfirm("ഈ ഫോണിൽ പ്രത്യേക പുരുഷ ശബ്ദം ഇല്ല. ഒരു ആപ്പിന് അത് തനിയെ install ചെയ്യാൻ കഴിയില്ല — പക്ഷേ \"OK\" അമർത്തിയാൽ ഫോണിന്റെ Text-to-speech settings തുറക്കും. അവിടെ Google TTS → Install voice data → Malayalam-ൽ male voice download ചെയ്യുക. അതുവരെ കനം കൂട്ടിയ ശബ്ദം ഉപയോഗിക്കും.  •  Tap OK to open Text-to-speech settings and install a Malayalam male voice.").then(function(ok){ if(ok){ try{ openTTSSettings(); }catch(e){} } });
     });
   }
   function _speakRaw(text, voice, gender){
