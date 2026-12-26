@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="44";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="45";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -275,7 +275,8 @@
     <div class="landing-ml" id="landML">Every life is a story worth telling.</div>
     <div class="landing-assist">
       <label for="assistName">🤝 Name your assistant</label>
-      <input id="assistName" type="text" maxlength="20" placeholder="e.g., Sophia" oninput="syncBeginLabel()">
+      <input id="assistName" type="text" maxlength="20" placeholder="e.g., Sophia" oninput="syncBeginLabel()" onfocus="this.select()">
+      <div class="lv-hint" style="font-size:0.82em; opacity:0.88; margin:6px 2px 0">Default is <b>Sophia</b>. Want a different assistant? Tap the box and type a new name.</div>
       <div class="landing-voice">
         <span class="lv-label">🔊 Voice (male / female)</span>
         <button type="button" id="lvFemale" class="lvbtn" onclick="setLandingVoice('female')" title="Female voice">👩</button>
@@ -467,6 +468,10 @@
     <div class="setrow">
       <div class="setlbl">Person's name<span>Shown on the PDF title</span></div>
       <input id="setName" type="text" placeholder="My Life Story" onchange="setSetting('name',this.value)" oninput="setSetting('name',this.value)">
+    </div>
+    <div class="setrow">
+      <div class="setlbl">Assistant's name<span>Rename your assistant (e.g., Sophia)</span></div>
+      <input id="setAssist" type="text" maxlength="20" placeholder="Sophia" onchange="setSetting('assistant',this.value)" oninput="setSetting('assistant',this.value)" onfocus="this.select()">
     </div>
     <div class="setrow">
       <div class="setlbl">Auto-save pause<span>Pause this long and it saves</span></div>
@@ -685,6 +690,7 @@
     var f=document.getElementById('setFont'); if(f) f.value=settings.fontSize;
     var t=document.getElementById('setTheme'); if(t) t.value=settings.theme;
     var n=document.getElementById('setName'); if(n && document.activeElement!==n) n.value=settings.name||"";
+    var na=document.getElementById('setAssist'); if(na && document.activeElement!==na) na.value=settings.assistant||"";
     var sp=document.getElementById('setSpeak'); if(sp) sp.value=settings.speakQ||"on";
     var vo=document.getElementById('setVoice'); if(vo) vo.value=settings.voice||"female";
     var ak=document.getElementById('setAikey'); if(ak && document.activeElement!==ak) ak.value=settings.aikey||"";
@@ -714,7 +720,8 @@
     saveSettings(); applySettings();
     if(key==='aikey'||key==='aimodel'||key==='anthkey'||key==='anthmodel'||key==='gemkey'||key==='gemmodel') renderAiStatus();
     if(key==='voice' && val==='male') warnMaleVoice(true);
-    if(key!=='name') toast("Saved ✓");
+    if(key==='assistant'){ try{ var th=document.getElementById('talkSecHdr'); if(th){ var _a=(settings.assistant||"").trim(); th.textContent="💬 "+(_a||"വെർച്വൽ അസിസ്റ്റൻ്റ്")+" · Your assistant"; } }catch(e){} }
+    if(key!=='name' && key!=='assistant') toast("Saved ✓");
   };
 
   /* ---------- helpers ---------- */
