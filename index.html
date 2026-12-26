@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="45";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="46";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -439,25 +439,29 @@
 
   <!-- HELP -->
   <section id="view-help" class="view">
-    <div class="tip" id="iframeTip" style="display:none">⚠️ The mic button may be blocked in this small preview. In the <b>Write</b> box, use your keyboard's <b>🎤</b>, or open the app in Chrome.</div>
+    <div class="tip" id="iframeTip" style="display:none">⚠️ The mic button may be blocked in this small preview. In the <b>Talk</b> box, use your keyboard's <b>🎤</b>, or open the app in Chrome.</div>
     <h2 class="sec">How to use Melife</h2>
     <div class="easy">
-      <div class="easy-h">✅ Adding the life story — no save button</div>
+      <div class="easy-h">✅ Telling your life story — no save button</div>
       <ol>
-        <li>Open <b>Write</b>. A question is shown (e.g. “Where were you born?”)</li>
-        <li>Answer by <b>voice</b> (press the big mic or the keyboard's <b>🎤</b>) <b>or by typing</b> in the box</li>
-        <li><b>Pause</b> — the answer saves automatically and the next question appears (or press <b>Enter</b> / <b>Save now</b>)</li>
-        <li>Use <b>Back / Skip</b> to move between questions, or <b>✋ Free talk</b> to speak freely</li>
+        <li>Open <b>💬 Talk</b>. Your assistant (Sophia) says hello.</li>
+        <li>Press <b>🎤 Speak</b> and just say anything — a memory, a story — in <b>Malayalam or English</b>. Or type in the box and press Send.</li>
+        <li>Sophia replies warmly, and each memory is <b>saved by itself</b> to 📚 Point (you'll see “📌 saved ✓”).</li>
+        <li>Keep talking as long as you like. Nothing to remember, no save button.</li>
       </ol>
     </div>
     <div class="note">
-      <b>Tabs:</b><br>
-      <b>✍️ Write</b> — answer questions by voice.<br>
-      <b>📚 Point</b> — see, search, edit, reorder, join, listen; <b>↶ Undo</b> fixes mistakes.<br>
-      <b>📖 Story</b> — all your points joined into one story (as points or AI-rewritten prose), with Listen and <b>📄 PDF</b>.<br>
-      <b>⚙️ Settings (owner only, hidden)</b> — to keep things simple it is not in the menu. To open it, <b>press and hold the ❓ Help button for one second</b>. Name, pause, voice, text size, theme, Backup and the AI key are there.
+      <b>You can also just ASK Sophia</b> (speak or type):<br>
+      “<b>write my story</b>”, “<b>read it to me</b>”, “<b>fix the words</b>”, “<b>change that</b>”, “<b>remove that</b>”, or “<b>speak in a male / female voice</b>” — and she does it for you.
     </div>
-    <div class="note"><b>Voice tips:</b> the keyboard <b>🎤</b> works almost everywhere. The big mic works best in <b>Chrome</b> (allow the microphone). Speech-to-text and AI Prose need <b>internet</b>; everything else works offline.</div>
+    <div class="note">
+      <b>Tabs:</b><br>
+      <b>💬 Talk</b> — talk with Sophia (speak or type); she listens and saves your memories.<br>
+      <b>📚 Point</b> — see, search, edit, reorder, join, listen; <b>↶ Undo</b> fixes mistakes.<br>
+      <b>📖 Story</b> — all your points joined into one story (as points or AI-rewritten prose), with <b>🔊 Listen</b> and <b>📄 PDF</b>.<br>
+      <b>⚙️ Settings (owner only, hidden)</b> — to keep things simple it is not in the menu. To open it, <b>press and hold the ❓ Help button for one second</b>. Person's name, assistant's name, voice, text size, theme, Backup, delete, and the AI key are there.
+    </div>
+    <div class="note"><b>Voice tips:</b> the keyboard <b>🎤</b> works almost everywhere. The big <b>🎤 Speak</b> button works best in <b>Chrome</b> (allow the microphone). Speaking and AI replies need <b>internet</b>; your saved points work offline. If you want a real male voice and your phone has none, Sophia shows you how to add one.</div>
     <div class="note"><b>Keep it safe:</b> points are stored in this phone's browser. Back up often from <b>Settings → Backup</b> (Drive / OneDrive).</div>
   </section>
 
@@ -1716,7 +1720,7 @@
   /* ---------- points list ---------- */
   function renderList(){
     var box=document.getElementById('entries'); if(!box) return;
-    if(!entries.length){ box.innerHTML='<div class="empty">No points yet.<br>Go to the “Write” tab and answer a question.</div>'; return; }
+    if(!entries.length){ box.innerHTML='<div class="empty">No points yet.<br>Go to 💬 Talk and tell Sophia a memory — it saves here by itself.</div>'; return; }
     var sb=document.getElementById('searchBox'); var q=sb?sb.value.trim().toLowerCase():"";
     box.innerHTML=""; var shown=0;
     entries.forEach(function(en,idx){
