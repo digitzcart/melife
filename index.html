@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="46";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="47";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -843,9 +843,10 @@
       body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
     });
   }
-  async function proxyChat(prompt){
+  async function proxyChat(prompt, maxTokens){
     if(!BUILTIN_PROXY_URL) return null;
-    var r=await fetch(BUILTIN_PROXY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt})});
+    var _b={prompt:prompt}; if(maxTokens) _b.max_tokens=maxTokens;
+    var r=await fetch(BUILTIN_PROXY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(_b)});
     if(!r.ok) throw new Error("proxy HTTP "+r.status);
     var j=await r.json();
     return (j && (j.text||j.reply||j.output||((j.candidates)?parseGem(j):""))) || "";
@@ -916,7 +917,7 @@
     var r=await fetch("https://api.anthropic.com/v1/messages",{
       method:"POST",
       headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-      body:JSON.stringify({model:effAnthModel(), max_tokens:2048, messages:[{role:"user",content:prompt}]})
+      body:JSON.stringify({model:effAnthModel(), max_tokens:8192, messages:[{role:"user",content:prompt}]})
     });
     if(!r.ok){ throw new Error(r.status===401?"invalid Anthropic key":("HTTP "+r.status)); }
     var j=await r.json();
@@ -1792,11 +1793,13 @@
     var prompt="You are helping write a person's life story in Malayalam. Below are their notes, grouped under chapter headings in [brackets]. The notes come from speech-to-text, so they may have small spelling or word mistakes. "+
       "Rewrite them into a first-person life story in SIMPLE, NATURAL, EVERYDAY Malayalam — the warm, easy way a normal person would actually tell their own story to their family. Do NOT make it formal, bookish, literary or ornate. Use common everyday words and short, clear sentences with correct grammar. "+
       "Gently fix obvious speech-to-text spelling and grammar mistakes and make each sentence read clearly, but do NOT change the meaning and do NOT invent any facts that are not in the notes. "+
+      "IMPORTANT: Include EVERY note. Cover all of the content from start to finish — do not skip, shorten or summarise any point, and do NOT stop before the end. Write the complete story all the way to the last note. "+
+      "If the same thing is said more than once, or a sentence repeats, merge it and say it only ONCE — remove all repeated or duplicate sentences. "+
       "Keep the chapters: write each chapter heading on its own line, then simple flowing paragraphs under it. "+
-      "Output only the story in Malayalam, with blank lines between paragraphs. No English, no preamble.\n\n"+body;
+      "Output only the full story in Malayalam, with blank lines between paragraphs. No English, no preamble.\n\n"+body;
     var out="", aiok=false, failMsg="";
     try{
-      if(BUILTIN_PROXY_URL){ out=(await proxyChat(prompt))||""; }
+      if(BUILTIN_PROXY_URL){ out=(await proxyChat(prompt, 8192))||""; }
       else if(sample){ var res=await sample(prompt,{ modelTier:"default", onText:function(o){ proseEl.textContent=o.text||"Writing... ✍️"; } }); out=(res&&res.text)?res.text:""; }
       else if(effGemKey()){ out=(await geminiChat(prompt))||""; }
       else if(effAnthKey()){ out=(await anthropicChat(prompt))||""; }

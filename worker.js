@@ -48,8 +48,8 @@ export default {
       });
     }
 
-    let prompt = "", audio = "", mime = "";
-    try { const b = await request.json(); prompt = b.prompt || ""; audio = b.audio || ""; mime = b.mime || "audio/webm"; } catch (e) {}
+    let prompt = "", audio = "", mime = "", maxTokens = 8192;
+    try { const b = await request.json(); prompt = b.prompt || ""; audio = b.audio || ""; mime = b.mime || "audio/webm"; maxTokens = Math.min(Math.max(parseInt(b.max_tokens, 10) || 8192, 256), 16000); } catch (e) {}
     if (!prompt && !audio)
       return new Response(JSON.stringify({ text: "" }), {
         headers: { ...cors, "Content-Type": "application/json" },
@@ -98,7 +98,7 @@ export default {
               "x-api-key": env.ANTHROPIC_KEY,
               "anthropic-version": "2023-06-01",
             },
-            body: JSON.stringify({ model: m, max_tokens: 1024, messages: [{ role: "user", content: prompt }] }),
+            body: JSON.stringify({ model: m, max_tokens: maxTokens, messages: [{ role: "user", content: prompt }] }),
           });
           if (r.ok) {
             const j = await r.json();
