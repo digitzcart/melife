@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="41";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="42";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -713,6 +713,7 @@
     settings[key]=(key==='pause')?(parseInt(val,10)||4000):val;
     saveSettings(); applySettings();
     if(key==='aikey'||key==='aimodel'||key==='anthkey'||key==='anthmodel'||key==='gemkey'||key==='gemmodel') renderAiStatus();
+    if(key==='voice' && val==='male') warnMaleVoice(true);
     if(key!=='name') toast("Saved ✓");
   };
 
@@ -1210,6 +1211,7 @@
     var f=document.getElementById('lvFemale'), m=document.getElementById('lvMale');
     if(f) f.classList.toggle('active',landingVoice==='female');
     if(m) m.classList.toggle('active',landingVoice==='male');
+    if(landingVoice==='male') warnMaleVoice();
     validateBegin();
   };
   function validateBegin(){
@@ -1306,7 +1308,7 @@
   function loadCompanion(){ try{ companionGender=localStorage.getItem('bio_companion')||null; }catch(e){ companionGender=null; } }
   function showCompanionPick(){ var p=document.getElementById('companionPick'), m=document.getElementById('talkMain'); if(p)p.style.display='block'; if(m)m.style.display='none'; }
   function showTalkMain(){ var p=document.getElementById('companionPick'), m=document.getElementById('talkMain'); if(p)p.style.display='none'; if(m)m.style.display='block'; }
-  window.setCompanion=function(g){ companionGender=(g==='male')?'male':'female'; try{ localStorage.setItem('bio_companion',companionGender); }catch(e){} talkHistory=[]; showTalkMain(); renderTalk(); setTimeout(talkGreet,200); };
+  window.setCompanion=function(g){ companionGender=(g==='male')?'male':'female'; settings.voice=companionGender; saveSettings(); try{ localStorage.setItem('bio_companion',companionGender); }catch(e){} if(companionGender==='male') warnMaleVoice(true); talkHistory=[]; showTalkMain(); renderTalk(); setTimeout(talkGreet,200); };
   window.changeCompanion=function(){ try{ if(synth) synth.cancel(); }catch(e){} companionGender=null; try{ localStorage.removeItem('bio_companion'); }catch(e){} talkHistory=[]; showCompanionPick(); };
   function companionRoleML(){ return "വെർച്വൽ അസിസ്റ്റൻ്റ്"; }
   function chapterAgenda(){
@@ -1589,6 +1591,22 @@
     if(g==='male'||mal.test(n)) return 'male';
     if(g==='female'||fem.test(n)) return 'female';
     return '';
+  }
+  function hasGenderVoice(want){
+    var vs=_voiceList.length?_voiceList:(synth?(synth.getVoices()||[]):[]);
+    var base=baseOf(settings.lang);
+    function anyIn(b){ return vs.some(function(v){ return v.lang && v.lang.toLowerCase().indexOf(b)===0 && voiceGender(v)===want; }); }
+    return anyIn(base) || anyIn('en');
+  }
+  var _maleWarned=false;
+  function warnMaleVoice(force){
+    if(!synth) return;
+    voicesReady(function(){
+      if(hasGenderVoice('male')) return;
+      if(_maleWarned && !force) return;
+      _maleWarned=true;
+      uiConfirm("ഈ ഫോണിൽ പ്രത്യേക പുരുഷ ശബ്ദം ഇല്ല. ശരിയായ ആൺ ശബ്ദത്തിന് ഫോൺ Settings → Text-to-speech (Google TTS) → Malayalam-ൽ male voice download ചെയ്യുക. അതുവരെ കനം കൂട്ടിയ ശബ്ദം ഉപയോഗിക്കും.  •  No separate MALE voice is installed on this phone. For a real male voice, open phone Settings → Text-to-speech → install a Malayalam male voice. Until then a deeper voice is used.");
+    });
   }
   function _speakRaw(text, voice, gender){
     if(!text||!text.trim()) return;
