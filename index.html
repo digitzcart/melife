@@ -9,15 +9,19 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="48";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="49";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
       fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(t){
         if(!t) return; var sv=t.trim(); if(!sv || sv===window.APP_BUILD) return;
-        if(window.appEntered) return;                 /* don't disrupt an active session */
         var u=new URL(location.href); if(u.searchParams.get('v')===sv) return;
-        u.searchParams.set('v',sv); location.replace(u.toString());
+        if(window.appEntered){                         /* active session: ask the user to refresh, don't disrupt their work */
+          window._pendingUpdate=sv;
+          if(window.showUpdateBanner) window.showUpdateBanner(sv);
+          return;
+        }
+        u.searchParams.set('v',sv); location.replace(u.toString());   /* on the landing page: refresh seamlessly */
       }).catch(function(){});
     }catch(e){} }
     check();
@@ -1945,6 +1949,20 @@
   /* ---------- boot ---------- */
   loadSettings(); load(); applySettings(); applyGuidedUI(); renderLive(); updateUndo(); loadUserPhotos(); loadCompanion(); renderMem();
   (function(){ var vl=document.getElementById('verLabel'); if(vl) vl.textContent="v"+(window.APP_BUILD||"1"); })();
+  /* When a newer version is published while the app is open, ask the user to refresh (instead of reloading under them). */
+  window.showUpdateBanner=function(sv){
+    if(window._updateShown) return; window._updateShown=true;
+    var nv=sv||window._pendingUpdate||"";
+    var bar=document.createElement('div'); bar.id='updateBar';
+    bar.setAttribute('style','position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#2f6f49;color:#fff;padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 -3px 14px rgba(0,0,0,.28);font-size:15px;font-family:inherit');
+    var msg=document.createElement('div'); msg.innerHTML='🔄 <b>പുതിയ version തയ്യാറായി!</b><br><span style="font-size:13px;opacity:.9">New version ready — tap to update</span>';
+    var btn=document.createElement('button'); btn.textContent='🔄 പുതുക്കുക · Refresh';
+    btn.setAttribute('style','background:#fff;color:#2f6f49;border:none;border-radius:12px;padding:12px 18px;font-weight:bold;font-size:15px;cursor:pointer;white-space:nowrap');
+    btn.onclick=function(){ try{ var u=new URL(location.href); u.searchParams.set('v', nv||Date.now()); location.replace(u.toString()); }catch(e){ location.reload(true); } };
+    bar.appendChild(msg); bar.appendChild(btn);
+    (document.body||document.documentElement).appendChild(bar);
+  };
+  if(window._pendingUpdate) try{ window.showUpdateBanner(window._pendingUpdate); }catch(e){}
   (function(){ var ai=document.getElementById('assistName'); if(ai) ai.value="Sophia"; try{ setLandingVoice('female'); }catch(e){} try{ syncBeginLabel(); }catch(e){} })();
   showWelcome();
   window.enterApp=function(){
