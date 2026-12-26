@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="39";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="40";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -1206,6 +1206,7 @@
   var landingVoice=null;
   window.setLandingVoice=function(g){
     landingVoice=(g==='male')?'male':'female';
+    settings.voice=landingVoice; companionGender=landingVoice;
     var f=document.getElementById('lvFemale'), m=document.getElementById('lvMale');
     if(f) f.classList.toggle('active',landingVoice==='female');
     if(m) m.classList.toggle('active',landingVoice==='male');
@@ -1580,12 +1581,13 @@
     }
     return pool[0];
   }
-  function _speakRaw(text, voice){
+  function _speakRaw(text, voice, gender){
     if(!text||!text.trim()) return;
     try{ synth.cancel(); }catch(e){}
     var u=new SpeechSynthesisUtterance(text);
     if(voice){ u.voice=voice; u.lang=voice.lang; } else { u.lang="en-US"; }
-    u.rate=0.72; u.pitch=(settings.voice==='male')?0.8:(settings.voice==='female'?1.08:0.95); u.volume=0.85;
+    var g=gender||settings.voice;
+    u.rate=0.72; u.pitch=(g==='male')?0.76:(g==='female'?1.14:0.95); u.volume=0.85;
     u.onerror=function(ev){ var er=(ev&&ev.error)||""; if(er && er!=="interrupted" && er!=="canceled" && er!=="not-allowed") toast("Tap 🔊 again. For Malayalam, add a voice in phone Settings → Text-to-speech."); };
     setTimeout(function(){ try{ synth.resume(); synth.speak(u); }catch(e){} }, 90);
   }
@@ -1616,11 +1618,12 @@
     if(!synth){ toast("Voice not supported in this browser"); return; }
     if(!text||!text.trim()){ toast("Nothing to read"); return; }
     voicesReady(function(vs){
-      var v=pickVoiceBase(baseOf(settings.lang), genderPref);
-      if(v){ _speakRaw(text, v); return; }
-      var ev=pickVoiceBase("en", genderPref) || (vs.length?vs[0]:null);
-      if(ev){ toast("No Malayalam voice installed — add one in phone Settings → Text-to-speech"); _speakRaw(text, ev); }
-      else _speakRaw(text, null);
+      var gp=genderPref||settings.voice;
+      var v=pickVoiceBase(baseOf(settings.lang), gp);
+      if(v){ _speakRaw(text, v, gp); return; }
+      var ev=pickVoiceBase("en", gp) || (vs.length?vs[0]:null);
+      if(ev){ toast("No Malayalam voice installed — add one in phone Settings → Text-to-speech"); _speakRaw(text, ev, gp); }
+      else _speakRaw(text, null, gp);
     });
   }
   window.stopSpeak=function(){ if(synth){ try{ synth.cancel(); }catch(e){} } };
