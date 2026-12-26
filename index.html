@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
   /* Auto-update: reload once if a newer build is published (no manual cache-clear needed) */
-  window.APP_BUILD="43";       /* internal: bumped every deploy, drives auto-update */
+  window.APP_BUILD="44";       /* internal: bumped every deploy, drives auto-update */
   window.APP_VERSION="1";     /* shown to the user as the version number */
   (function(){
     function check(){ try{
@@ -1454,8 +1454,10 @@
       "   - ADD= <"+L+" sentence> = he explicitly asks you to add a specific sentence to his story; write that first-person sentence right after 'ADD='\n"+
       "   - DELETE = he wants to remove / delete the thing that was JUST saved (e.g. 'delete that', 'ആ ഭാഗം മാറ്റൂ', 'അത് വേണ്ട', 'ഒഴിവാക്കൂ')\n"+
       "   - READ = he wants you to read / tell his saved story back to him\n"+
-      "   When ACTION is REWRITE, FIXWORDS, EDIT, ADD, DELETE or READ, you MUST set MEMORY to NONE, and in MESSAGE warmly confirm you did it (1 short sentence).\n"+
-      "Reply in EXACTLY this format and nothing else:\nMESSAGE: <your "+L+" reply>\nMEMORY: <one "+L+" sentence, or NONE>\nCHAPTER: <one chapter name>\nACTION: <NONE, or REWRITE, or FIXWORDS, or READ, or DELETE, or EDIT= corrected sentence, or ADD= new sentence>";
+      "   - VOICE=male  = he asks YOU to speak in a man's / male voice (e.g. 'speak in a male voice', 'ആൺ ശബ്ദത്തിൽ സംസാരിക്കൂ', 'പുരുഷ ശബ്ദം ആക്കൂ', 'ആണിന്റെ ശബ്ദം')\n"+
+      "   - VOICE=female = he asks YOU to speak in a woman's / female voice (e.g. 'speak in a woman's voice', 'പെൺ ശബ്ദത്തിൽ സംസാരിക്കൂ', 'സ്ത്രീ ശബ്ദം ആക്കൂ')\n"+
+      "   When ACTION is REWRITE, FIXWORDS, EDIT, ADD, DELETE, READ or VOICE, you MUST set MEMORY to NONE, and in MESSAGE warmly confirm you did it (1 short sentence).\n"+
+      "Reply in EXACTLY this format and nothing else:\nMESSAGE: <your "+L+" reply>\nMEMORY: <one "+L+" sentence, or NONE>\nCHAPTER: <one chapter name>\nACTION: <NONE, or REWRITE, or FIXWORDS, or READ, or DELETE, or VOICE=male, or VOICE=female, or EDIT= corrected sentence, or ADD= new sentence>";
     var convo=talkHistory.filter(function(m){return m.text!=="…";}).slice(-12).map(function(m){ return (m.role==='me'?"Person: ":"Companion: ")+m.text; }).join("\n");
     var prompt=sys+"\n\nConversation so far:\n"+convo+"\n\nNow write MESSAGE, MEMORY and CHAPTER:";
     var out=null; try{ out=await aiText(prompt,"default"); }catch(e){}
@@ -1469,9 +1471,13 @@
     if(mAc){ var raw=mAc[1].trim();
       var me=raw.match(/^EDIT\s*[=:]\s*([\s\S]+)$/i);
       var ma=raw.match(/^ADD\s*[=:]\s*([\s\S]+)$/i);
+      var mv=raw.match(/^VOICE\s*[=:]\s*([A-Za-z]+)/i);
       if(me){ act="EDIT"; editTo=me[1].trim(); }
       else if(ma){ act="ADD"; editTo=ma[1].trim(); }
-      else { var u=raw.toUpperCase(); act=/REWRITE/.test(u)?"REWRITE":/FIXWORD/.test(u)?"FIXWORDS":/READ/.test(u)?"READ":/DELETE|REMOVE/.test(u)?"DELETE":"NONE"; } }
+      else if(mv){ act=(/fem|wom/i.test(mv[1]))?"VOICE_FEMALE":"VOICE_MALE"; }
+      else { var u=raw.toUpperCase();
+        if(/VOICE/.test(u)){ act=/FEMALE|WOMAN/.test(u)?"VOICE_FEMALE":"VOICE_MALE"; }
+        else act=/REWRITE/.test(u)?"REWRITE":/FIXWORD/.test(u)?"FIXWORDS":/READ/.test(u)?"READ":/DELETE|REMOVE/.test(u)?"DELETE":"NONE"; } }
     if(!msg){ msg=out.replace(/MEMORY:[\s\S]*$/i,"").replace(/CHAPTER:[\s\S]*$/i,"").replace(/^MESSAGE:\s*/i,"").trim(); }
     if(!msg){ msg=EN?"Alright, I heard you. 🙂 Do tell me more.":"ശരി, താങ്കൾ പറഞ്ഞത് ഞാൻ കേട്ടു. 🙂 ഇനി എന്തെങ്കിലും പറയൂ."; }
     if(/^(none|ഇല്ല|-|)$/i.test(mem)) mem="";
@@ -1494,6 +1500,17 @@
         else { try{ toast("ഒഴിവാക്കാൻ അടുത്തിടെ ചേർത്ത ഒന്നുമില്ല"); }catch(e){} }
       }
       else if(action==='READ'){ var t=(proseText||"").trim()||entries.map(function(e){return (e.text||"").trim();}).filter(Boolean).join(". "); if(t){ try{ sayText(t.slice(0,1400), companionGender); }catch(e){} } }
+      else if(action==='VOICE_MALE' || action==='VOICE_FEMALE'){
+        var ng=(action==='VOICE_MALE')?'male':'female';
+        companionGender=ng; settings.voice=ng; saveSettings();
+        try{ localStorage.setItem('bio_companion',ng); }catch(e){}
+        try{ var sv=document.getElementById('setVoice'); if(sv) sv.value=ng; }catch(e){}
+        var _en=/^en/i.test(settings.lang||"");
+        var _line = (ng==='male') ? (_en?"Alright, I'll speak in a male voice now.":"ശരി, ഞാൻ ഇനി ആൺ ശബ്ദത്തിൽ സംസാരിക്കാം.") : (_en?"Alright, I'll speak in a woman's voice now.":"ശരി, ഞാൻ ഇനി പെൺ ശബ്ദത്തിൽ സംസാരിക്കാം.");
+        if(ng==='male'){ warnMaleVoice(true); }
+        try{ setTimeout(function(){ sayText(_line, ng); }, 400); }catch(e){}
+        try{ toast(ng==='male'?"ആൺ ശബ്ദം ✓":"പെൺ ശബ്ദം ✓"); }catch(e){}
+      }
     }catch(e){}
   }
   function initTalkRec(){
@@ -1883,7 +1900,7 @@
   /* ---------- boot ---------- */
   loadSettings(); load(); applySettings(); applyGuidedUI(); renderLive(); updateUndo(); loadUserPhotos(); loadCompanion(); renderMem();
   (function(){ var vl=document.getElementById('verLabel'); if(vl) vl.textContent="v"+(window.APP_BUILD||"1"); })();
-  (function(){ var ai=document.getElementById('assistName'); if(ai) ai.value=""; landingVoice=null; try{ var f=document.getElementById('lvFemale'),m=document.getElementById('lvMale'); if(f)f.classList.remove('active'); if(m)m.classList.remove('active'); }catch(e){} try{ syncBeginLabel(); }catch(e){} })();
+  (function(){ var ai=document.getElementById('assistName'); if(ai) ai.value="Sophia"; try{ setLandingVoice('female'); }catch(e){} try{ syncBeginLabel(); }catch(e){} })();
   showWelcome();
   window.enterApp=function(){
     var an=document.getElementById('assistName'); var nameVal=(an&&an.value||"").trim();
